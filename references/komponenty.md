@@ -114,7 +114,7 @@ Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!impo
 ## Testowanie (obowiązkowe)
 
 Skrypt zapisujesz do pliku i uruchamiasz:
-`dev-browser --headless --browser <UNIKALNA-NAZWA> --timeout 60 run /pelna/sciezka/t.js`
+`node SKILL/scripts/przegladarka.mjs run /pelna/sciezka/t.js` --browser <UNIKALNA-NAZWA> --timeout 60
 
 ```js
 const page = await browser.getPage("t");
@@ -141,7 +141,7 @@ console.log(JSON.stringify({ errs }));
   „Użycie” (bez podglądania pokazu). Jeśli to nie wystarcza, popraw blok albo komentarz.
 - Poprawiasz w pętli, aż uczciwie dasz co najmniej 8/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
   napisz, co blokuje, zamiast zawyżać ocenę.
-- Na koniec `dev-browser stop <UNIKALNA-NAZWA>`.
+- Na koniec `node SKILL/scripts/przegladarka.mjs stop <UNIKALNA-NAZWA>`.
 
 ## Co zwracasz na koniec
 

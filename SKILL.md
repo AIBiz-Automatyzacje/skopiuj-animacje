@@ -37,7 +37,7 @@ Skill działa na wszystkich trzech. Różnice, o których musisz pamiętać:
   (`init` wypisuje, która działa). Skrypty używają tylko biblioteki standardowej.
 - **Powłoka.** Przykłady są w składni bash. Na Windowsie Claude Code uruchamia je w Git Bash, więc działają
   bez zmian. W czystym PowerShellu zamiast `cat a b > c` użyj `Get-Content a, b | Set-Content c`.
-- **Ścieżki.** `~` to folder domowy (na Windowsie `C:\Users\<nazwa>`). W skryptach dla dev-browser i w adresach
+- **Ścieżki.** `~` to folder domowy (na Windowsie `C:\Users\<nazwa>`). W skryptach przeglądarki i w adresach
   `file:///` pisz ukośniki w prawo także na Windowsie: `C:/Users/…/plik.png`, `file:///C:/Users/…/raport.html`.
 - **ffmpeg.** Komendy są te same. Nie używaj wzorców `-pattern_type glob` (na Windowsie ich nie ma) ani filtra
   `drawtext` (wiele kompilacji go nie ma).
@@ -59,7 +59,10 @@ zaproponuj ich usunięcie.
 
 ## Tryb `init`: narzędzia
 
-Skill potrzebuje Node.js 18+, Pythona 3.8+, ffmpeg (z koderem libx264) i CLI `dev-browser` z przeglądarką Chrome.
+Skill potrzebuje Node.js 18+, Pythona 3.8+, ffmpeg (z koderem libx264) i przeglądarki sterowanej skryptem.
+Przeglądarką zawsze sterujesz przez `node SKILL/scripts/przegladarka.mjs run <skrypt.js> --browser <nazwa>`.
+Na macOS i Linuksie uruchamia on CLI `dev-browser`, a na Windowsie (którego dev-browser nie obsługuje) własny
+silnik na bibliotece `puppeteer-core` i zainstalowanym Chrome albo Edge. Skrypty piszesz tak samo w obu przypadkach.
 
 1. Sprawdź stan (niczego nie instaluje):
    - macOS i Linux: `bash SKILL/scripts/init.sh`

@@ -4,30 +4,32 @@
 #   bash init.sh             tylko sprawdza, niczego nie instaluje
 #   bash init.sh --install   instaluje to, czego brakuje, i sprawdza jeszcze raz
 #
-# Potrzebne: Node.js 18+ z npm, Python 3.8+, ffmpeg (z libx264), dev-browser z przeglądarką Chrome.
+# Potrzebne: Node.js 18+ z npm, Python 3.8+, ffmpeg (z libx264) i przeglądarka sterowana skryptem:
+# CLI dev-browser albo Chrome/Edge z biblioteką puppeteer-core (obie drogi obsługuje scripts/przegladarka.mjs).
 # Kod wyjścia 0, gdy wszystko działa, 1 gdy czegoś brakuje.
 set -u
 
 INSTALL=0
 [ "${1:-}" = "--install" ] && INSTALL=1
 OS="$(uname -s)"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+DOM="${SKOPIUJ_DOM:-$HOME/.skopiuj-animacje}"
 
-# Windows (Git Bash, MSYS, Cygwin): narzędzia instaluje wariant dla PowerShella
+# Windows (Git Bash, MSYS, Cygwin): robotę wykonuje wariant dla PowerShella
 case "$OS" in
   MINGW*|MSYS*|CYGWIN*)
-    PS1FILE="$(cd "$(dirname "$0")" && pwd)/init.ps1"
+    PS1FILE="$HERE/init.ps1"
     command -v cygpath >/dev/null 2>&1 && PS1FILE="$(cygpath -w "$PS1FILE")"
     if [ "$INSTALL" = "1" ]; then exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS1FILE" -Install
     else exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PS1FILE"; fi ;;
 esac
+
 MISSING=0
 TODO=""
-
 have() { command -v "$1" >/dev/null 2>&1; }
 ok()   { printf '  OK     %-12s %s\n' "$1" "$2"; }
 bad()  { printf '  BRAK   %-12s %s\n' "$1" "$2"; MISSING=1; TODO="${TODO}\n    $3"; }
 
-# menedżer pakietów systemu
 PM=""
 if [ "$OS" = "Darwin" ]; then have brew && PM="brew"
 elif have apt-get; then PM="apt"
@@ -70,9 +72,10 @@ run_install() { # $1 = opis, reszta = komenda
   "$@" || { echo "    instalacja nie powiodła się: $*"; return 1; }
 }
 
-node_ok()   { have node && node -e 'process.exit(+process.versions.node.split(".")[0] >= 18 ? 0 : 1)' 2>/dev/null; }
-python_ok() { have python3 && python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>/dev/null; }
-ffmpeg_ok() { have ffmpeg && have ffprobe && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; }
+node_ok()    { have node && node -e 'process.exit(+process.versions.node.split(".")[0] >= 18 ? 0 : 1)' 2>/dev/null; }
+python_ok()  { have python3 && python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>/dev/null; }
+ffmpeg_ok()  { have ffmpeg && have ffprobe && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; }
+browser_ok() { node_ok && node "$HERE/przegladarka.mjs" sprawdz >/dev/null 2>&1; }
 
 install_missing() {
   if [ -z "$PM" ]; then
@@ -85,13 +88,19 @@ install_missing() {
     python_ok || run_install "Python 3" $(pkg_cmd python)
     ffmpeg_ok || run_install "ffmpeg" $(pkg_cmd ffmpeg)
   fi
-  if have npm && ! have dev-browser; then
-    run_install "dev-browser" npm install -g dev-browser || \
-      echo "    jeśli błąd to EACCES: ustaw katalog globalny npm w folderze domowym (npm config set prefix ~/.npm-global), dodaj ~/.npm-global/bin do PATH i powtórz"
+  if have npm && ! browser_ok; then
+    if ! have dev-browser; then
+      run_install "dev-browser" npm install -g dev-browser || \
+        echo "    jeśli błąd to EACCES: npm config set prefix ~/.npm-global, dodaj ~/.npm-global/bin do PATH i powtórz"
+    fi
+    if have dev-browser; then
+      echo "  → sprawdzam przeglądarkę dla dev-browser (dev-browser install)"
+      dev-browser install 2>&1 | sed 's/^/    /'
+    fi
   fi
-  if have dev-browser; then
-    echo "  → sprawdzam przeglądarkę dla dev-browser (dev-browser install)"
-    dev-browser install 2>&1 | sed 's/^/    /'
+  if have npm && ! browser_ok; then # zapas: własny silnik na puppeteer-core i zainstalowanym Chrome
+    mkdir -p "$DOM"
+    run_install "puppeteer-core" npm install --prefix "$DOM" puppeteer-core --no-audit --no-fund
   fi
 }
 
@@ -110,25 +119,33 @@ check_all() {
   elif have ffmpeg; then bad "ffmpeg" "jest, ale bez kodera libx264 albo bez ffprobe" "$(pkg_cmd ffmpeg)"
   else bad "ffmpeg" "" "$(pkg_cmd ffmpeg)"; fi
 
-  if have dev-browser; then ok "dev-browser" "$(dev-browser --version 2>/dev/null | head -1)"
-  else bad "dev-browser" "" "npm install -g dev-browser && dev-browser install"; fi
+  if browser_ok; then ok "przeglądarka" "$(node "$HERE/przegladarka.mjs" sprawdz 2>/dev/null | head -1)"
+  elif node_ok; then bad "przeglądarka" "$(node "$HERE/przegladarka.mjs" sprawdz 2>/dev/null | head -1)" "npm install -g dev-browser && dev-browser install"
+  else bad "przeglądarka" "potrzebny najpierw Node.js" "$(pkg_cmd node)"; fi
 }
 
 smoke() { # próba całego łańcucha: przeglądarka w tle, nagranie ekranu, konwersja klipu
-  local dir out
+  local dir out name
   dir="$(mktemp -d 2>/dev/null || mktemp -d -t animacje-init)"
+  name="animacje-init-$$" # własna nazwa, żeby równoległe sprawdzenia się nie zderzały
+  cat > "$dir/proba.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#e8590c"><h1 id="h" style="font:900 80px sans-serif">0</h1>
+<script>let i = 0; setInterval(() => { h.textContent = ++i; }, 100);</script>
+HTML
+  cat > "$dir/proba.js" <<JS
+const p = await browser.getPage("t");
+await p.setViewport({ width: 640, height: 400 });
+await p.goto("file://$dir/proba.html");
+const rec = await p.screencast({ path: "$dir/proba.webm" });
+await new Promise((r) => setTimeout(r, 1500));
+await rec.stop();
+console.log("nagrane");
+JS
   echo "Próba działania (przeglądarka w tle, nagranie, konwersja):"
-  out="$(dev-browser --headless --browser animacje-init -t 60 -e "
-    const p = await browser.getPage('t');
-    await p.setViewport({ width: 640, height: 400 });
-    await p.goto('data:text/html,<body style=\"margin:0;background:%23e8590c\"><h1 id=h style=\"font:900 80px sans-serif\">0</h1><script>let i=0;setInterval(()=>h.textContent=++i,100)</script>');
-    const rec = await p.screencast({ path: '$dir/proba.webm' });
-    await new Promise((r) => setTimeout(r, 1200));
-    await rec.stop();
-    'nagrane';" 2>&1)"
-  dev-browser stop animacje-init >/dev/null 2>&1
+  out="$(node "$HERE/przegladarka.mjs" run "$dir/proba.js" --browser "$name" --timeout 60 2>&1)"
+  node "$HERE/przegladarka.mjs" stop "$name" >/dev/null 2>&1
   if [ -s "$dir/proba.webm" ]; then ok "nagranie" "przeglądarka w tle nagrywa ekran"
-  else bad "nagranie" "dev-browser nie nagrał ekranu: $(echo "$out" | tail -1)" "dev-browser install   (pobiera przeglądarkę), potem powtórz init"; rm -rf "$dir"; return; fi
+  else bad "nagranie" "nie udało się nagrać ekranu: $(echo "$out" | tail -1)" "uruchom init jeszcze raz; jeśli błąd się powtarza, pokaż go asystentowi"; rm -rf "$dir"; return; fi
   if ffmpeg -v error -y -i "$dir/proba.webm" -c:v libx264 -crf 28 -pix_fmt yuv420p -an "$dir/proba.mp4" 2>/dev/null && [ -s "$dir/proba.mp4" ]; then
     ok "klip" "ffmpeg zamienia nagranie na mp4"
   else bad "klip" "ffmpeg nie przerobił nagrania na mp4" "$(pkg_cmd ffmpeg)"; fi
@@ -138,20 +155,15 @@ smoke() { # próba całego łańcucha: przeglądarka w tle, nagranie ekranu, kon
 echo "Narzędzia dla skilla skopiuj-animacje ($OS${PM:+, menedżer pakietów: $PM}):"
 check_all
 if [ "$MISSING" = "1" ] && [ "$INSTALL" = "1" ]; then
-  echo
-  echo "Instalacja brakujących narzędzi:"
+  echo; echo "Instalacja brakujących narzędzi:"
   install_missing
-  echo
-  echo "Stan po instalacji:"
+  echo; echo "Stan po instalacji:"
   check_all
 fi
-if have dev-browser && ffmpeg_ok; then echo; smoke; fi
+if browser_ok && ffmpeg_ok; then echo; smoke; fi
 
 echo
-if [ "$MISSING" = "0" ]; then
-  echo "Gotowe: wszystko działa."
-  exit 0
-fi
+if [ "$MISSING" = "0" ]; then echo "Gotowe: wszystko działa."; exit 0; fi
 echo "Brakuje narzędzi. Komendy do uruchomienia:"
 printf '%b\n' "$TODO" | awk 'NF && !seen[$0]++'
 [ "$INSTALL" = "0" ] && echo "Albo: bash \"$0\" --install   (zainstaluje to, co da się zainstalować automatycznie)"

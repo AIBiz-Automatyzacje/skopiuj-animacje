@@ -1,6 +1,6 @@
 // Przegląd wszystkich pokazów jednej strony: po jednym zrzucie każdego demo i lista błędów konsoli.
 // Skopiuj do folderu roboczego, ustaw trzy stałe i uruchom:
-//   dev-browser --headless --browser NAZWA --timeout 240 run /pelna/sciezka/przeglad-demo.js
+//   node /sciezka/do/skilla/scripts/przegladarka.mjs run /pelna/sciezka/przeglad-demo.js --browser NAZWA --timeout 240
 // Potem złóż planszę (zrzuty mają nazwy p-00.png, p-01.png…, kolejność jak w SLUGI):
 //   ffmpeg -v error -y -i OUT/p-%02d.png -vf "scale=440:-1,tile=4x6" -frames:v 1 OUT/plansza.jpg
 // i obejrzyj ją jako obraz. Zrzut pokazuje stan po ruchu myszą, ruchu samego nie.

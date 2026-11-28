@@ -25,12 +25,14 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 
 ## Narzędzia i pułapki
 
-- Przeglądarka: CLI `dev-browser` (skrypty Puppeteer), zawsze `--headless` i własna nazwa `--browser <nazwa>`,
-  żeby nie kolidować z innymi sesjami: `dev-browser --headless --browser NAZWA --timeout 150 run /pelna/sciezka/skrypt.js`.
-  Skrypt to ciało funkcji async: brak `require`/`import`/`process`/`fs`, średniki obowiązkowe,
+- Przeglądarka: zawsze przez `node SKILL/scripts/przegladarka.mjs run /pelna/sciezka/skrypt.js --browser NAZWA --timeout 150`
+  (w tle, bez okna). Własna nazwa `--browser` dla każdej rozbiórki, żeby nie kolidować z innymi sesjami.
+  Na macOS i Linuksie uruchamia to CLI `dev-browser`, na Windowsie wbudowany silnik na `puppeteer-core`. W obu
+  skrypt to ciało funkcji async z prawdziwymi obiektami Puppeteera: brak `require`/`import`/`process`/`fs`,
   wynik przez `console.log(JSON.stringify(…))`. Nie ma `page.waitForTimeout`, czekasz przez `sleep(ms)`.
   Nazwana strona (`browser.getPage("x")`) żyje między uruchomieniami, więc scenariusz dzielisz na etapy.
-  Pełna pomoc: `dev-browser --help`.
+  Używaj tylko standardowych metod Puppeteera (`goto`, `evaluate`, `screenshot`, `screencast`, `mouse`,
+  `createCDPSession`); dodatki dev-browsera (`page.shot()`, `page.snapshot()`) na Windowsie nie zadziałają.
 - Skrypty zapisuj do plików i uruchamiaj przez `run`. Wklejanie długiego JS w wierszu poleceń psuje cudzysłowy.
 - Windows: w skryptach i w ścieżkach dla ffmpeg pisz ukośniki w prawo (`C:/Users/…/a1.webm`), adresy plików
   mają postać `file:///C:/…`. Komendy z tego dokumentu działają bez zmian w Git Bash.
@@ -59,7 +61,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   do ROBOCZY, inaczej równoległe rozbiórki nadpiszą sobie wyniki.
 - Plansza wejścia i loader bywają pokazywane tylko przy pierwszej wizycie. Żeby nagrać je ponownie, wyczyść
   dane strony: `await cdp.send("Storage.clearDataForOrigin", { origin: "https://…", storageTypes: "all" });`.
-- Na koniec `dev-browser stop NAZWA`.
+- Na koniec `node SKILL/scripts/przegladarka.mjs stop NAZWA`.
 
 ## Przebieg
 

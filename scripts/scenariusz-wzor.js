@@ -1,6 +1,6 @@
 // Wzór scenariusza nagrywającego. Skopiuj do folderu roboczego, dopasuj i sklej z hook.js w jeden plik:
 //   cat hook.js scenariusz.js > run.js        (PowerShell: Get-Content hook.js, scenariusz.js | Set-Content run.js)
-//   dev-browser --headless --browser NAZWA --timeout 150 run /pelna/sciezka/run.js
+//   node /sciezka/do/skilla/scripts/przegladarka.mjs run /pelna/sciezka/run.js --browser NAZWA --timeout 150
 // hook.js daje: HOOK, sleep(ms), mark(nazwa), marks, T0.
 // To ciało funkcji async: bez require/import/process/fs, średniki obowiązkowe, wynik przez console.log(JSON.stringify(...)).
 

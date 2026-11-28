@@ -47,7 +47,7 @@ W Claude Code napisz:
 /skopiuj-animacje init
 ```
 
-Asystent sprawdzi, czy masz Node.js, Pythona, ffmpeg i dev-browser. Powie, czego brakuje, i po Twojej zgodzie to doinstaluje (Homebrew na macOS, winget na Windowsie, apt, dnf, pacman albo zypper na Linuksie). Na koniec robi próbę. Przeglądarka w tle nagrywa krótki film, a ffmpeg zamienia go na mp4. Dopiero gdy to się uda, asystent pisze, że można zaczynać.
+Asystent sprawdzi, czy masz Node.js, Pythona, ffmpeg i przeglądarkę, którą da się sterować skryptem. Powie, czego brakuje, i po Twojej zgodzie to doinstaluje (Homebrew na macOS, winget na Windowsie, apt, dnf, pacman albo zypper na Linuksie). Na koniec robi próbę. Przeglądarka w tle nagrywa krótki film, a ffmpeg zamienia go na mp4. Dopiero gdy to się uda, asystent pisze, że można zaczynać.
 
 To samo bez asystenta:
 
@@ -79,7 +79,7 @@ Biblioteka powstaje w folderze `animacje-stron/` w bieżącym projekcie. Kolejne
 - Claude Code
 - Node.js 18 lub nowszy, Python 3.8 lub nowszy
 - ffmpeg z koderem libx264
-- [dev-browser](https://www.npmjs.com/package/dev-browser) z przeglądarką Chrome
+- Google Chrome albo Microsoft Edge oraz [dev-browser](https://www.npmjs.com/package/dev-browser) na macOS i Linuksie, a na Windowsie biblioteka `puppeteer-core` (dev-browser nie działa jeszcze na Windowsie)
 
 Wszystko poza Claude Code sprawdza i instaluje `init`.
 
