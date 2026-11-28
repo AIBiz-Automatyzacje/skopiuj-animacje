@@ -30,8 +30,37 @@ have() { command -v "$1" >/dev/null 2>&1; }
 ok()   { printf '  OK     %-12s %s\n' "$1" "$2"; }
 bad()  { printf '  BRAK   %-12s %s\n' "$1" "$2"; MISSING=1; TODO="${TODO}\n    $3"; }
 
+BREW_OFF_PATH=0
+BREW_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
+BREW_CMD="/bin/bash -c \"\$(curl -fsSL $BREW_URL)\""
+brew_env() { # Homebrew bywa zainstalowany, ale nieobecny w PATH (świeża instalacja, stare okno terminala)
+  have brew && return 0
+  local b
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$b" ]; then eval "$("$b" shellenv)"; BREW_OFF_PATH=1; return 0; fi
+  done
+  return 1
+}
+brew_persist() { # żeby kolejne okna terminala też widziały brew
+  local b line rc="$HOME/.zprofile"
+  b="$(command -v brew)" || return 0
+  line="eval \"\$($b shellenv)\""
+  grep -qsF "$line" "$rc" || { printf '\n%s\n' "$line" >> "$rc"; echo "    dopisałem Homebrew do $rc"; }
+}
+install_brew() { # oficjalny instalator; potrzebuje hasła do Maca, więc bez niego oddaje komendę użytkownikowi
+  echo "  → instaluję: Homebrew (oficjalny instalator z https://brew.sh)"
+  if ! sudo -n true 2>/dev/null; then
+    echo "    instalator Homebrew pyta o hasło do Maca, a w tym oknie nie da się go wpisać."
+    echo "    Otwórz aplikację Terminal, wklej poniższą komendę, podaj hasło, a potem uruchom init jeszcze raz:"
+    echo "    $BREW_CMD"
+    return 1
+  fi
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL "$BREW_URL")" || { echo "    instalacja Homebrew nie powiodła się"; return 1; }
+  brew_env && brew_persist && PM="brew"
+}
+
 PM=""
-if [ "$OS" = "Darwin" ]; then have brew && PM="brew"
+if [ "$OS" = "Darwin" ]; then brew_env && PM="brew"
 elif have apt-get; then PM="apt"
 elif have dnf; then PM="dnf"
 elif have pacman; then PM="pacman"
@@ -57,7 +86,7 @@ pkg_cmd() { # $1 = node | python | ffmpeg
     zypper:node) echo "$SUDO zypper install -y nodejs npm" ;;
     zypper:python) echo "$SUDO zypper install -y python3" ;;
     zypper:ffmpeg) echo "$SUDO zypper install -y ffmpeg" ;;
-    *) if [ "$OS" = "Darwin" ]; then echo "najpierw zainstaluj Homebrew (https://brew.sh), potem: brew install $1"
+    *) if [ "$OS" = "Darwin" ]; then echo "Homebrew: $BREW_CMD   (potem init jeszcze raz)"
        else echo "zainstaluj pakiet $1 menedżerem pakietów swojego systemu"; fi ;;
   esac
 }
@@ -78,7 +107,11 @@ ffmpeg_ok()  { have ffmpeg && have ffprobe && ffmpeg -hide_banner -encoders 2>/d
 browser_ok() { node_ok && node "$HERE/przegladarka.mjs" sprawdz >/dev/null 2>&1; }
 
 install_missing() {
-  if [ -z "$PM" ]; then
+  if [ "$OS" = "Darwin" ] && [ -z "$PM" ] && ! { node_ok && python_ok && ffmpeg_ok; }; then install_brew; fi
+  [ "$PM" = "brew" ] && [ "$BREW_OFF_PATH" = "1" ] && brew_persist
+  if [ -z "$PM" ] && [ "$OS" = "Darwin" ]; then
+    : # komendę do instalacji Homebrew wypisał install_brew
+  elif [ -z "$PM" ]; then
     echo "  Nie znalazłem menedżera pakietów (Homebrew, apt, dnf, pacman, zypper), więc Node, Pythona i ffmpeg nie zainstaluję sam."
   else
     if [ "$PM" = "apt" ] && ! { node_ok && python_ok && ffmpeg_ok; }; then

@@ -39,6 +39,18 @@ git clone https://github.com/AIBiz-Automatyzacje/skopiuj-animacje.git "$env:USER
 
 Możesz też sklonować go do skilli jednego projektu: `<projekt>/.claude/skills/skopiuj-animacje`.
 
+## Świeży komputer
+
+Na komputerze, na którym nigdy nie było narzędzi programistycznych, przed instalacją skilla potrzebujesz trzech rzeczy:
+
+1. **Claude Code**, zainstalowany i zalogowany: https://code.claude.com/docs/en/setup
+2. **Git**, żeby pobrać skill.
+   - macOS: wpisz w Terminalu `git --version`. Jeśli gita nie ma, system sam zaproponuje instalację narzędzi wiersza poleceń. Zgódź się i poczekaj, aż skończy.
+   - Windows: `winget install --id Git.Git -e`, potem zamknij i otwórz terminal na nowo. Claude Code na Windowsie i tak korzysta z Git Bash, który przychodzi razem z gitem.
+3. **Przeglądarka:** Google Chrome albo Microsoft Edge. Edge jest w Windowsie od razu.
+
+Resztę (Node.js, Python, ffmpeg, sterowanie przeglądarką) instaluje `init`. Na Macu bez Homebrew zaczyna od instalacji Homebrew. Instalator Homebrew pyta o hasło do Maca, więc jeśli asystent nie może go podać, wypisze komendę do wklejenia w aplikacji Terminal. Po niej uruchom `init` jeszcze raz.
+
 ## Pierwsze uruchomienie
 
 W Claude Code napisz:

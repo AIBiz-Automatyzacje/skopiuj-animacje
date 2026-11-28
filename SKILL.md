@@ -73,9 +73,13 @@ silnik na bibliotece `puppeteer-core` i zainstalowanym Chrome albo Edge. Skrypty
    z `--install` (Windows: `-Install`). Instalacja zmienia system użytkownika, dlatego nie robisz jej bez pytania.
 3. Skrypt kończy próbą całego łańcucha: przeglądarka w tle nagrywa krótki film, ffmpeg zamienia go na mp4.
    „Gotowe: wszystko działa” oznacza, że można zaczynać.
-4. Czego skrypt nie umie zainstalować sam (brak Homebrew albo winget, komenda wymagająca hasła administratora),
+4. Na Macu bez Homebrew `--install` najpierw instaluje Homebrew oficjalnym instalatorem z https://brew.sh,
+   więc w kroku 2 wymień go na liście razem z resztą. Instalator potrzebuje hasła do Maca. Gdy nie da się go
+   podać w tym oknie, skrypt wypisuje komendę do wklejenia w aplikacji Terminal. Przekaż ją i poproś
+   o ponowne uruchomienie `init` po instalacji.
+5. Czego skrypt nie umie zainstalować sam (brak winget, komenda wymagająca hasła administratora),
    wypisuje jako gotowe komendy. Przekaż je użytkownikowi dokładnie w tej postaci.
-5. Na Windowsie po instalacji przez winget trzeba otworzyć nowe okno terminala, żeby system zobaczył nowe programy.
+6. Na Windowsie po instalacji przez winget trzeba otworzyć nowe okno terminala, żeby system zobaczył nowe programy.
 
 Przed trybem `rozbierz` uruchom sprawdzenie (krok 1), chyba że w tej rozmowie już przeszło.
 
@@ -88,6 +92,20 @@ Zanim zaczniesz, powiedz użytkownikowi, ile to kosztuje, i ustal zakres:
 - **szybka rozbiórka**: do 6 najważniejszych animacji i 3 do 4 komponenty, w jednej sesji, zwykle
   kwadrans do pół godziny. Wybierz ją, gdy użytkownik chce „kilka najlepszych”, „na próbę” albo wskazał
   konkretną animację.
+
+### Strona, która już jest w bibliotece
+
+Zanim cokolwiek zapiszesz, sprawdź, czy `<biblioteka>/<strona>/` już istnieje (ten sam slug z domeny). Jeśli tak,
+nie nadpisujesz jej bez pytania. Powiedz, co tam jest (liczba animacji i komponentów z `animacje.json`, data
+ostatniej zmiany) i zapytaj, co zrobić:
+
+- **nadpisać**: stary folder znika, rozbiórka idzie od zera w tym samym miejscu;
+- **zapisać obok**: nowy folder `<strona>-2` (albo kolejny wolny numer), stary zostaje nietknięty;
+- **przerwać**.
+
+Pytasz także wtedy, gdy użytkownik z góry poprosił o całość bez przerw, chyba że wprost kazał nadpisać.
+Przy nadpisaniu najpierw przenieś stary folder do kosza albo do `~/.dev-browser/v1/tmp/animacje-<strona>-stare/`,
+dopiero potem zapisuj nowe pliki.
 
 ### Etapy
 
