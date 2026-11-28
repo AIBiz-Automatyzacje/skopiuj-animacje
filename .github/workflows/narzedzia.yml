@@ -33,6 +33,11 @@ jobs:
         shell: cmd
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\init.ps1 -Install
 
+      - name: Nowe okno terminala widzi programy z winget (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+
       - name: Ten sam skrypt przez Git Bash (Windows)
         if: runner.os == 'Windows'
         shell: bash
