@@ -1,0 +1,163 @@
+# Rozbiórka animacji jednej strony (nagrania, kod, spis)
+
+Wchodzisz na stronę jak człowiek, nagrywasz jej animacje, przechwytujesz kod, który je rysuje, i oddajesz
+spis animacji gotowy do raportu. Na tym etapie komponentów nie budujesz, tylko je proponujesz.
+
+Spis treści: co oddajesz · narzędzia i pułapki · przebieg · format `animacje.json` · format `site.json` ·
+znak rozpoznawczy · propozycje komponentów.
+
+Oznaczenia: `SKILL` to folder tego skilla, `ROOT` to folder strony w bibliotece (`<biblioteka>/<strona>/`),
+`ROBOCZY` to folder na surowe nagrania poza biblioteką (`~/.dev-browser/v1/tmp/animacje-<strona>/`).
+
+## Co oddajesz (w ROOT)
+
+1. `klipy/NN-slug.mp4`: jedno krótkie nagranie na animację (3 do 10 s, 720 px szerokości). Razem ok. 6 MB.
+2. `zrodla/`: to, co udało się wyciągnąć z kodu.
+   - Strona WebGL: `shadery.glsl.txt` (nagłówki `// ################ PROGRAM N: rola ################`
+     i `// ----- shader i (fragment|vertex) -----`) oraz `parametry.json` (biblioteki, programy z wartościami uniformów).
+   - Strona na HTML/CSS: `animacje-css.json` (przejścia i animacje z czasem i krzywą) i `css-wyciag.css` (istotne reguły, `@keyframes`).
+3. `animacje.json`: spis animacji.
+4. `site.json`: nazwa, adres, opis, technologie, mapa oryginału.
+5. `mapa/kN.jpg`: klatki do mapy oryginału.
+6. `ROBOCZY/PROPOZYCJE.md`: propozycje komponentów z mechanizmami (dla etapu budowy).
+
+Poza ROOT i ROBOCZY niczego nie zmieniasz.
+
+## Narzędzia i pułapki
+
+- Przeglądarka: CLI `dev-browser` (skrypty Puppeteer), zawsze `--headless` i własna nazwa `--browser <nazwa>`,
+  żeby nie kolidować z innymi sesjami: `dev-browser --headless --browser NAZWA --timeout 150 run /pelna/sciezka/skrypt.js`.
+  Skrypt to ciało funkcji async: brak `require`/`import`/`process`/`fs`, średniki obowiązkowe,
+  wynik przez `console.log(JSON.stringify(…))`. Nie ma `page.waitForTimeout`, czekasz przez `sleep(ms)`.
+  Nazwana strona (`browser.getPage("x")`) żyje między uruchomieniami, więc scenariusz dzielisz na etapy.
+  Pełna pomoc: `dev-browser --help`.
+- Skrypty zapisuj do plików i uruchamiaj przez `run`. Wklejanie długiego JS w wierszu poleceń psuje cudzysłowy.
+- Windows: w skryptach i w ścieżkach dla ffmpeg pisz ukośniki w prawo (`C:/Users/…/a1.webm`), adresy plików
+  mają postać `file:///C:/…`. Komendy z tego dokumentu działają bez zmian w Git Bash.
+- Wzór scenariusza: `SKILL/scripts/scenariusz-wzor.js`. Wspólny początek: `SKILL/scripts/hook.js`, doklejany przed
+  scenariuszem (`cat hook.js scenariusz.js > run.js`; bez niego skrypt pada na `sleep is not defined`). `await page.evaluateOnNewDocument(HOOK)` przed `page.goto` przechwytuje każdy shader, wartości
+  uniformów i liczbę rysowań na program. Wynik czytasz z `window.__cap` (`shaders`, `programs`, `uniforms`, `frames`, `tex`).
+- Animacje CSS: sesja CDP z `Animation.enable` i nasłuch `Animation.animationStarted` (nazwa, typ, czas, krzywa,
+  opóźnienie, `backendNodeId` → `DOM.describeNode`). Jeśli przy najazdach nie ma zdarzeń CSS, ruch robi skrypt
+  (np. GSAP): zapisz to wprost.
+- Nagrywanie: `const rec = await page.screencast({ path: "…/x.webm" }); … await rec.stop();`
+  Plik webm jest ogromny (ok. 700 MB na minutę), więc od razu konwertuj i kasuj:
+  `ffmpeg -v error -y -i x.webm -c:v libx264 -crf 20 -preset fast -pix_fmt yuv420p -an x.mp4`.
+  Jedno nagranie na scenariusz, do ok. 60 s. Znaczniki czasu rób przez `mark("nazwa")`.
+  Ruch myszy podczas nagrywania jest wolny (ok. 50 ms na krok): planuj mniej kroków.
+- Okno 1440×900 (`page.setViewport`). WebGL działa w trybie headless.
+- Zrzuty: `page.screenshot({ path })` zawsze całego okna (opcja `clip` liczy współrzędne od góry dokumentu
+  i daje błędne kadry). Zrzut oglądasz narzędziem do czytania obrazów.
+- Plansza klatek: `ffmpeg -v error -y -i x.mp4 -vf "fps=1,scale=360:-1,tile=6x4" -frames:v 1 -q:v 5 plansza.jpg`.
+  Zbliżenie: dodaj `crop=szer:wys:x:y` przed `scale`. Nie zakładaj filtra `drawtext`, wiele kompilacji ffmpeg go nie ma.
+- Klip do raportu:
+  `ffmpeg -v error -y -ss START -t CZAS -i x.mp4 -vf "hqdn3d=3:3:6:6,scale=720:-2" -r 30 -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart -an ROOT/klipy/NN-slug.mp4`
+  Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:240:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
+- Gdy kilka rozbiórek chodzi naraz na jednej maszynie, nagranie bywa poszarpane: nagraj fragment jeszcze raz.
+- `saveFile(nazwa, dane)` w skrypcie zapisuje do wspólnego `~/.dev-browser/v1/tmp/`, nie do ROBOCZY, i nie
+  przyjmuje ścieżek. Nadawaj plikom nazwy z przedrostkiem strony (`locomotive-cap.json`) i przenieś je potem
+  do ROBOCZY, inaczej równoległe rozbiórki nadpiszą sobie wyniki.
+- Plansza wejścia i loader bywają pokazywane tylko przy pierwszej wizycie. Żeby nagrać je ponownie, wyczyść
+  dane strony: `await cdp.send("Storage.clearDataForOrigin", { origin: "https://…", storageTypes: "all" });`.
+- Na koniec `dev-browser stop NAZWA`.
+
+## Przebieg
+
+1. **Rozpoznanie.** Wejdź, odczekaj, zrób zrzut. Ustal: bramki (ekran „Enter”, loader, baner cookies: zamknij
+   albo odrzuć), elementy klikalne z pozycjami i klasami, podstrony z nawigacji, czy dokument się przewija
+   (`scrollHeight`) czy przewijanie jest udawane (zdarzenia kółka), biblioteki (zmienne globalne typu
+   `__THREE__`, `gsapVersions`, adresy skryptów).
+2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
+   przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
+   podstronami przez kliknięcie w nawigację, 2 do 4 podstron.
+   Zachowujesz się jak gość: nie logujesz się, nie wysyłasz formularzy, nie podajesz żadnych danych,
+   nie obchodzisz zabezpieczeń ani płatnych treści.
+3. **Oglądanie.** Z plansz klatek wypisz odrębne animacje. Rób zbliżenia, żeby zrozumieć, co się dzieje.
+   Każde stwierdzenie w spisie ma wynikać z klatek albo z kodu. Czego nie widać albo nie jesteś pewien,
+   nie wpisujesz jako faktu.
+4. **Kod.** Zrzuć `window.__cap` ze wszystkich podstron, przypisz programom role (po nazwach uniformów i po tym,
+   gdzie rysują), wypisz wartości parametrów. Dla HTML/CSS: czasy, krzywe, reguły.
+   Na stronie bez WebGL (albo z ruchem sterowanym skryptem) pobierz główny skrypt i arkusz stylów (`curl`)
+   i poszukaj w nich logiki animacji: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
+   wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
+   bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Samego kodu nie przepisujesz,
+   komponent powstaje od zera.
+5. **Klipy.** Jeden na animację, numer w nazwie zgodny ze spisem.
+6. **Spis, opis strony, mapa.** Zapisz `animacje.json` i `site.json`, wytnij klatki mapy.
+7. **Kontrola.** `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>` i popraw wszystkie błędy.
+
+## Format `animacje.json`
+
+Tablica obiektów, przy pełnej rozbiórce 12 do 22, przy szybkiej do 6 (szybka rozbiórka oddaje te same pliki,
+tylko dla mniejszej liczby animacji; `zrodla/` mogą wtedy zawierać sam wyciąg dotyczący wybranych animacji):
+
+```json
+{"nr": 4, "klip": "04-ciecz-na-tekscie", "nazwa": "Ciecz na tekście", "komponent": "ciecz-na-tekscie", "wyrozniony": 1,
+ "pasuje": ["Hero", "Napisy"],
+ "co": "Co znajduje się na animacji: 1 do 3 zdań o tym, co widzi człowiek.",
+ "jak": "Jak to jest zrobione: 1 do 3 zdań o mechanizmie, prostym językiem.",
+ "parametry": "Konkretne wartości odczytane z oryginału: czasy, krzywe, kolory, rozmiary, liczby."}
+```
+
+- `nr` rosnąco od 1, `klip` bez rozszerzenia.
+- `komponent`: proponowany slug (małe litery, myślniki, bez znaków diakrytycznych) dla animacji, którą da się
+  odbudować jako samodzielny komponent bez cudzych zasobów (modeli 3D, zdjęć, krojów); inaczej `null`.
+- `wyrozniony`: kolejne liczby od 1 (najwyżej 9) dla najbardziej efektownych komponentów, w kolejności pokazu.
+  Numer 1 dostaje znak rozpoznawczy strony (patrz niżej). Reszta ma 0.
+- `pasuje`: 1 albo 2 miejsca, w których taką animację stosuje się na własnej stronie. Tylko wartości ze słownika:
+  „Wejście strony”, „Hero”, „Menu”, „Przyciski”, „Napisy”, „Karty i listy”, „Ilustracje i ikony”, „Przewijanie”,
+  „Przejścia”, „Tło i kursor”. Raport robi z tego filtr „Gdzie chcesz jej użyć?”.
+- Język: prosta polszczyzna dla osoby nietechnicznej, pełne zdania, poprawne znaki diakrytyczne.
+  Zakresy piszesz „od 1 do 5,8”, liczby po polsku (przecinek dziesiętny). Bez półpauz i myślników jako
+  przerywników, bez przesady i ocen. Nazwy techniczne tylko tam, gdzie są konieczne (nazwa biblioteki,
+  parametr w polu `parametry`).
+
+## Format `site.json`
+
+Przykład: `SKILL/assets/przyklad-site.json`. Pola:
+
+- `nazwa` (jak strona się nazywa), `url` (pełny adres z `https://`), `opis` (2 zdania: czyja to strona i co ją wyróżnia).
+- `technologie_opis` (2 zdania: z czego strona jest zbudowana) i `technologie`: 4 do 6 pozycji
+  `{"nazwa", "etykieta", "opis"}`, gdzie etykieta to krótki konkret („wersja 3.12”, „78 shaderów”, „bez GSAP”).
+- `mapa`: kolejne etapy wizyty na stronie (5 do 7), od wejścia do ostatniego ekranu. Raport pokazuje je jako
+  klatki z numerami animacji, a najazd na numer odtwarza w klatce klip tej animacji.
+
+```json
+"mapa": [{"nazwa": "Ekran startowy", "klatka": "mapa/k2.jpg",
+          "punkty": [{"nr": 2, "x": 43, "y": 43}, {"nr": 5, "x": 83, "y": 14}]}]
+```
+
+- `klatka`: zrzut całego okna 720 × 450 (klatka z klipu albo z surowego nagrania), np.
+  `ffmpeg -v error -y -ss 2 -i ROOT/klipy/02-wejscie.mp4 -frames:v 1 -vf scale=720:450 -q:v 3 ROOT/mapa/k2.jpg`.
+- `punkty`: każda animacja ze spisu dokładnie raz, `x` i `y` w procentach szerokości i wysokości klatki,
+  w miejscu, gdzie animację widać. Numery nie mogą na siebie nachodzić (odstęp co najmniej 8 punktów procentowych).
+- Kilka animacji z różnych ekranów, których nie da się pokazać na jednej klatce: klatka-kolaż 2 × 2 z czterech
+  zrzutów (filtry `hstack` i `vstack`), numer w prawym górnym rogu każdej ćwiartki.
+- Pozycje licz na samej klatce (720 × 450), nie na pomniejszonej planszy z wielu klatek: `x = lewa krawędź
+  elementu / 720 × 100`. Najpewniej zmierzyć element w czasie nagrania (`getBoundingClientRect()` w oknie
+  1440 × 900 daje te same procenty).
+- Po złożeniu raportu obejrzyj sekcję „Mapa oryginału” na zrzucie i popraw numery, które stoją obok elementu.
+
+## Znak rozpoznawczy strony
+
+Każda dobra strona ma jedną albo dwie animacje, po których się ją poznaje (np. karty krążące wokół kolumny przy
+przewijaniu, mozaika składana przewijaniem). Bez nich strona zbudowana z pozostałych komponentów wygląda jak inny
+projekt, nawet gdy drobne efekty są wierne. Dlatego:
+
+- wskaż znak rozpoznawczy wprost w `PROPOZYCJE.md` i daj mu `wyrozniony: 1`;
+- zaproponuj dla niego komponent zawsze, gdy da się odtworzyć mechanizm na własnych zasobach. Cudzy model 3D
+  zastępujesz bryłą generowaną kodem o pokrewnym charakterze, cudze zdjęcia i filmy treścią użytkownika;
+- `komponent: null` zostaje tylko wtedy, gdy animacja jest samą treścią (film, rzeźbiona postać) i bez niej nie ma mechanizmu.
+
+Bywa, że efekt nie jest rysowany przez stronę, tylko wmontowany w film albo sekwencję obrazów (w kodzie widać
+samo `<video>`, a `__cap` i zdarzenia CSS są puste). Jeśli wygląd da się uzyskać kodem na treści użytkownika
+(mozaika, ziarno, przesunięcia pasków), zaproponuj komponent i napisz w polu `jak` wprost, że oryginał to film,
+a komponent odtwarza wygląd. Parametry odczytane z klatek oznacz jako przybliżone.
+
+## Propozycje komponentów (`ROBOCZY/PROPOZYCJE.md`)
+
+Dla każdej animacji z proponowanym komponentem: numer, slug, mechanizm w 3 do 6 liniach z konkretnymi wartościami,
+klip do obejrzenia, miejsce w `zrodla/` do sprawdzenia (PROGRAM N albo reguła CSS), pomysł na pokaz.
+Podziel je na dwie partie podobnej wielkości (A: elementy interfejsu w HTML/CSS/JS, B: efekty na canvasie albo
+WebGL) i sprawdź, że każdy slug z `animacje.json` trafił do którejś partii. Slug bez partii oznacza komponent,
+którego nikt nie zbuduje. Na końcu wypisz wprost, czego nie udało się nagrać albo odczytać.

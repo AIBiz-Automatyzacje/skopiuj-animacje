@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animacje __SITE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--soft:#3d3a34;--muted:#6e6a61;--canvas:#faf8f4;--surface:#fff;--alt:#f6f3ec;--line:#e5e1d8;--orange:#e8590c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--canvas);background-image:linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,20,20,.045) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+h1,h2,h3{font-family:"Archivo Black",Inter,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.025em;line-height:1;margin:0}
+h2{font-size:clamp(34px,5vw,64px)}
+h3{font-size:clamp(22px,2.2vw,30px)}
+p{margin:0}
+a{color:inherit}
+.eyebrow{font:700 12px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hand{font:700 28px/1 Caveat,cursive;color:var(--orange)}
+.mark{background:var(--orange);color:#fff;padding:0 .16em}
+
+nav{position:sticky;top:0;z-index:30;background:rgba(250,248,244,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:24px;align-items:center;height:54px;overflow-x:auto;white-space:nowrap}
+nav b{font:400 14px/1 "Archivo Black",sans-serif;text-transform:uppercase;margin-right:auto}
+nav a{font:600 14px/1 Inter,sans-serif;text-decoration:none;color:var(--soft)}
+nav a:hover{color:var(--orange)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 14px/1 Inter,sans-serif;padding:13px 17px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;box-shadow:3px 3px 0 var(--orange);transition:transform .12s,box-shadow .12s;text-decoration:none;white-space:nowrap}
+.btn:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--orange)}
+.btn.sec{background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.btn.sec:hover{box-shadow:2px 2px 0 var(--ink)}
+.btn.sec.on{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:3px 3px 0 var(--ink)}
+.btn.sm{padding:10px 13px;font-size:13px}
+
+/* hero */
+header{padding:9vh 0 7vh;position:relative}
+#title{font-size:clamp(46px,10.6vw,176px);line-height:.9;letter-spacing:-.045em;margin:22px 0 0;cursor:crosshair}
+#title span{display:block}
+.hero-note{display:flex;align-items:center;gap:10px;margin-top:14px}
+.lead{font-size:clamp(18px,1.6vw,22px);line-height:1.45;max-width:760px;color:var(--soft);margin-top:30px}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:54px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.stat{padding:22px 24px 20px 0;border-right:1px solid var(--line)}
+.stat+.stat{padding-left:24px}
+.stat:last-child{border-right:0}
+.stat b{display:block;font:400 clamp(44px,6vw,84px)/.9 "Archivo Black",sans-serif;letter-spacing:-.04em}
+.stat span{display:block;margin-top:10px;color:var(--soft);font-size:15px;line-height:1.35}
+
+section{padding:76px 0;scroll-margin-top:54px}
+.sec-head{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:end;margin-bottom:38px}
+.sec-head p{color:var(--soft);font-size:17px;max-width:520px}
+
+/* przykłady na żywo */
+.ex{display:grid;grid-template-columns:1.62fr 1fr;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px rgba(20,20,20,.07);overflow:hidden;margin-bottom:34px}
+.ex:nth-of-type(even){grid-template-columns:1fr 1.62fr}
+.ex:nth-of-type(even) .ex-live{order:2;border-right:0;border-left:1px solid var(--line)}
+.ex-live{position:relative;border-right:1px solid var(--line);background:var(--alt);min-height:0}
+.live{position:relative;width:100%;aspect-ratio:16/10;background:var(--alt)}
+.live iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.live:empty::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 14px,rgba(20,20,20,.03) 14px 28px)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tag{display:inline-flex;align-items:center;gap:7px;font:700 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.open{font:600 12px/1 Inter,sans-serif;color:var(--muted);text-decoration:none}
+.open:hover{color:var(--orange)}
+.ex-info{padding:30px 30px 28px;display:flex;flex-direction:column;gap:18px}
+.ex-info .top{display:flex;gap:14px;align-items:flex-start}
+.n{font:400 16px/1 "Archivo Black",sans-serif;color:var(--orange);padding-top:6px}
+dl{margin:0;display:grid;gap:14px}
+dt{font:700 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+dd{margin:0;color:var(--soft);font-size:15px;line-height:1.5}
+.act{display:flex;gap:12px;flex-wrap:wrap}
+.ex-info .act{margin-top:auto;padding-top:6px}
+[hidden]{display:none!important}
+
+/* przełącznik: nasza wersja / oryginał */
+.stage{position:relative}
+.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d0d0f;display:block;cursor:zoom-in}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden;background:#fff;flex:none}
+.seg button{font:700 12px/1 Inter,sans-serif;padding:7px 13px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* mapa oryginału */
+#mapa{padding:30px 0 16px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:14px;height:14px;border-radius:50%;background:var(--orange);border:2px solid var(--orange);display:block}
+.legend i.no{background:#fff;border-color:var(--ink)}
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 22px}
+.stop .sh{display:flex;align-items:baseline;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid var(--ink)}
+.stop .sh span{white-space:nowrap;flex:none;font:700 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--orange)}
+.stop .sh b{font:400 17px/1.1 "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.fr{position:relative;aspect-ratio:16/10;background:#0d0d0f;border-radius:12px;box-shadow:0 10px 26px rgba(20,20,20,.14)}
+.fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.fr video.pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0d0d0f;border-radius:12px;opacity:0;transition:opacity .18s;pointer-events:none}
+.fr.play video.pv{opacity:1}
+.fr.play .pin:not(.cur){opacity:.35}
+.pin{z-index:2;position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--orange);color:#fff;font:400 12px/24px "Archivo Black",sans-serif;text-align:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.55);transition:transform .12s}
+.pin.no{background:#fff;color:var(--ink);border-color:var(--ink)}
+.pin:hover{transform:translate(-50%,-50%) scale(1.18);z-index:3}
+.pin::after{content:attr(data-n);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);background:var(--ink);color:#fff;font:600 12px/1.25 Inter,sans-serif;letter-spacing:0;padding:7px 10px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.pin.l::after{left:-4px;transform:none}
+.pin.r::after{left:auto;right:-4px;transform:none}
+.pin:hover::after{opacity:1}
+.stop ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
+.stop ol button{display:flex;gap:9px;align-items:baseline;width:100%;text-align:left;border:0;background:transparent;padding:4px 0;font:500 14px/1.3 Inter,sans-serif;color:var(--soft);cursor:pointer}
+.stop ol button:hover{color:var(--orange)}
+.stop ol i{font:400 12px/1 "Archivo Black",sans-serif;font-style:normal;color:var(--orange);min-width:20px}
+.flash{animation:flash 1.9s ease-out}
+@keyframes flash{0%,55%{box-shadow:0 0 0 4px var(--orange)}100%{box-shadow:0 0 0 4px rgba(232,89,12,0)}}
+
+/* filtr: gdzie to pasuje */
+#filt{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;padding:16px 18px;margin-bottom:44px;background:var(--surface);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:700 13px/1 Inter,sans-serif;padding:9px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--canvas);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.chip small{font:600 12px/1 Inter,sans-serif;opacity:.6;margin-left:5px}
+.fits{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted)}
+.fits button{font:600 12px/1 Inter,sans-serif;padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:var(--canvas);color:var(--soft);cursor:pointer}
+.fits button:hover{border-color:var(--orange);color:var(--orange)}
+.fnote{margin:-14px 0 24px;font-size:15px;color:var(--soft)}
+.fnote button{font:700 14px/1 Inter,sans-serif;border:0;background:transparent;color:var(--orange);cursor:pointer;text-decoration:underline;padding:0;margin-left:8px}
+
+/* spis */
+#lista{background:rgba(246,243,236,.75);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(20,20,20,.05);overflow:hidden;display:flex;flex-direction:column}
+.item .media{position:relative;aspect-ratio:16/10;background:#e9dedb;border-bottom:1px solid var(--line);overflow:hidden}
+.item .media video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;cursor:zoom-in}
+.item .media .live{position:absolute;inset:0;aspect-ratio:auto;height:100%}
+.item .mbar{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px 8px 14px;border-bottom:1px solid var(--line)}
+.item .mbar .lab{font:700 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.item .tog{font:700 12px/1 Inter,sans-serif;padding:8px 11px;border-radius:99px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.item .tog.on{background:var(--ink);color:#fff;box-shadow:2px 2px 0 var(--orange)}
+.item .b{padding:20px 20px 20px;display:flex;flex-direction:column;gap:14px;flex:1}
+.item .top{display:flex;gap:10px;align-items:flex-start}
+.item h3{font-size:19px;line-height:1.12;letter-spacing:-.01em}
+.item .n{font-size:14px;padding-top:3px}
+.item dd{font-size:14px;line-height:1.48}
+.item .act{margin-top:auto;padding-top:4px}
+
+/* technologie */
+.tech{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.tech div{padding:22px 20px 22px 0;border-right:1px solid var(--line)}
+.tech div+div{padding-left:20px}
+.tech div:last-child{border-right:0}
+.tech b{display:block;font:400 20px/1.1 "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.tech i{display:block;font:700 12px/1 Inter,sans-serif;font-style:normal;color:var(--orange);margin:8px 0 8px}
+.tech span{font-size:14px;line-height:1.4;color:var(--soft)}
+
+/* dla AI */
+.ai{background:var(--ink);color:#fff;border-radius:22px;padding:clamp(28px,4vw,56px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:center;box-shadow:8px 8px 0 var(--orange)}
+.ai .eyebrow{color:#b9b4a8}
+.ai h2{margin:14px 0 18px}
+.ai p{color:#d8d3c6;font-size:17px;line-height:1.5}
+.ai ol{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.ai li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;color:#f1eee6;font-size:15.5px;line-height:1.45}
+.ai li::before{content:counter(s);font:400 15px/26px "Archivo Black",sans-serif;width:26px;height:26px;border-radius:50%;background:var(--orange);text-align:center}
+.say{background:#1f1f22;border:1px solid #33333a;border-radius:14px;padding:22px}
+.say .eyebrow{display:block;margin-bottom:12px}
+.say pre{margin:0;white-space:pre-wrap;font:500 15px/1.6 ui-monospace,Menlo,monospace;color:#fff}
+.say pre b{color:#ff9a5c;font-weight:500}
+.say .act{margin-top:20px}
+.say .btn{background:#fff;color:var(--ink);border-color:#fff}
+.say small{display:block;margin-top:14px;color:#a8a399;font-size:13px}
+.say small code{font:500 12.5px/1 ui-monospace,Menlo,monospace;color:#d8d3c6}
+
+/* zestaw */
+#tray{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:40;background:var(--ink);color:#fff;border-radius:14px;padding:12px 12px 12px 20px;display:flex;align-items:center;gap:16px;box-shadow:5px 5px 0 var(--orange);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 32px)}
+#tray.show{transform:translate(-50%,0)}
+#tray span{font:600 14px/1.3 Inter,sans-serif}
+#tray span b{font:400 15px/1 "Archivo Black",sans-serif;color:#ff9a5c}
+#tray .btn{background:#fff;color:var(--ink);border-color:#fff;box-shadow:none}
+#tray .x{background:transparent;border:0;color:#b9b4a8;font:600 13px/1 Inter,sans-serif;cursor:pointer;padding:8px}
+
+dialog{border:0;padding:0;background:transparent;max-width:min(1100px,94vw)}
+dialog::backdrop{background:rgba(20,20,20,.8)}
+dialog video{display:block;width:100%;border-radius:10px;background:#000}
+footer{padding:40px 0 110px;color:var(--muted);font-size:14px}
+
+@media (max-width:980px){.map{grid-template-columns:1fr 1fr}.ex,.ex:nth-of-type(even){grid-template-columns:1fr}.ex:nth-of-type(even) .ex-live{order:0;border-left:0}.ex-live{border-right:0;border-bottom:1px solid var(--line)}.grid{grid-template-columns:1fr 1fr}.sec-head,.ai{grid-template-columns:1fr}.tech{grid-template-columns:1fr 1fr}.tech div{border-bottom:1px solid var(--line)}}
+@media (max-width:640px){.grid,.stats,.map{grid-template-columns:1fr}.stat{border-right:0;border-bottom:1px solid var(--line);padding-left:0!important}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <b>Animacje __SITE__</b>
+  <a href="../index.html">← Wszystkie strony</a>
+  <a href="#mapa" data-mapa>Mapa oryginału</a>
+  <a href="#przyklady">Przykłady na żywo</a>
+  <a href="#lista">Pozostałe animacje</a>
+  <a href="#technologie">Technologie</a>
+  <a href="#ai">Dla AI</a>
+  <a href="__SITE_URL__" target="_blank" rel="noopener" style="color:var(--orange)">Oryginał ↗</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="eyebrow">Rozbiórka strony · <a href="__SITE_URL__" target="_blank" style="text-decoration:none">__SITE__ ↗</a> · __DATA__</div>
+  <h1 id="title"><span>Animacje</span><span>rozebrane</span><span>na części</span></h1>
+  <div class="hero-note"><span class="hand">↑ przejedź myszą po tytule, to pierwsza z nich</span></div>
+  <p class="lead">Wszedłem na __SITE__ jak człowiek, nagrałem każdą animację i przechwyciłem kod, który ją rysuje. Niżej działają na żywo odbudowane wersje, a każdą możesz jednym kliknięciem skopiować do swojego projektu.</p>
+  <div class="cta"><a class="btn" href="#przyklady">Zobacz przykłady na żywo ↓</a>__W_AKCJI__<button class="btn sec" data-copy-all>Kopiuj cały katalog dla AI</button><a class="btn sec" href="__SITE_URL__" target="_blank" rel="noopener">Otwórz oryginał: __SITE_HOST__ ↗</a></div>
+  <div class="stats">
+    <div class="stat"><b>__N_ANIM__</b><span>animacji z opisem, co na nich jest i jak są zrobione</span></div>
+    <div class="stat"><b>__N_KOMP__</b><span>gotowych komponentów, każdy w jednym pliku bez bibliotek</span></div>
+    <div class="stat"><b>1</b><span>katalog dla asystenta AI, który wdraża wskazane numery</span></div>
+  </div>
+</div></header>
+
+<section id="mapa" data-mapa><div class="wrap">
+  <div class="sec-head">
+    <div><div class="eyebrow">Wizyta krok po kroku</div><h2 style="margin-top:12px">Mapa oryginału</h2></div>
+    <div><p>Tak wygląda <a href="__SITE_URL__" target="_blank" rel="noopener">__SITE_HOST__ ↗</a> od wejścia do ostatniego ekranu. Numer stoi tam, gdzie dzieje się animacja. Najedź na niego, żeby zobaczyć ją w ruchu, kliknij, żeby do niej przejść.</p>
+      <div class="legend"><span><i></i>gotowy komponent</span><span><i class="no"></i>sam opis do zbudowania</span></div></div>
+  </div>
+  <div class="map" id="map"></div>
+</div></section>
+
+<section id="przyklady"><div class="wrap">
+  <div id="filt" hidden><span class="eyebrow">Gdzie chcesz jej użyć?</span><div class="chips" id="chips"></div></div>
+  <div class="sec-head">
+    <div><div class="eyebrow">Działa w tej karcie</div><h2 style="margin-top:12px">Przykłady na żywo</h2></div>
+    <p>To nie są nagrania. Każde okno to odbudowany komponent, którym możesz się pobawić. Przełącznik nad oknem pokazuje w tym samym miejscu nagranie oryginału.</p>
+  </div>
+  <p class="fnote" data-empty="examples" hidden>W tej grupie nie ma dużych przykładów. Pasujące animacje są w spisie niżej.</p>
+  <div id="examples"></div>
+</div></section>
+
+<section id="lista"><div class="wrap">
+  <div class="sec-head">
+    <div><div class="eyebrow">Spis</div><h2 style="margin-top:12px">Pozostałe animacje</h2></div>
+    <p>Nagranie pokazuje oryginał. Tam, gdzie jest gotowy komponent, przycisk „Zobacz na żywo” podmienia nagranie na działającą wersję.</p>
+  </div>
+  <p class="fnote" id="fnote" hidden>Pokazuję tylko: <b></b><button data-fit-set="">pokaż wszystkie</button></p>
+  <p class="fnote" data-empty="grid" hidden>W tej grupie wszystko jest w przykładach na żywo wyżej.</p>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<section id="technologie"><div class="wrap">
+  <div class="sec-head">
+    <div><div class="eyebrow">Z czego to jest zbudowane</div><h2 style="margin-top:12px">Technologie</h2></div>
+    <p>__TECH_OPIS__</p>
+  </div>
+  <div class="tech">__TECH_HTML__</div>
+</div></section>
+
+<section id="ai" style="padding-top:20px"><div class="wrap">
+  <div class="ai">
+    <div>
+      <div class="eyebrow">Wersja dla asystenta AI</div>
+      <h2>Wskazujesz numery, asystent wdraża</h2>
+      <p>Ten sam katalog istnieje jako jeden plik tekstowy dla asystenta: opis każdej animacji, parametry z oryginału i kompletny kod komponentów.</p>
+      <ol>
+        <li>Kliknij „Do zestawu” przy animacjach, które chcesz, albo skopiuj cały katalog.</li>
+        <li>Wklej skopiowany tekst swojemu asystentowi w projekcie.</li>
+        <li>Asystent zapisuje pliki, podłącza je i dopasowuje kolory oraz kroje do Twojego designu.</li>
+      </ol>
+    </div>
+    <div class="say">
+      <span class="eyebrow">Przykładowe polecenie</span>
+      <pre>Wprowadź do mojego projektu animacje __EX_NRS__ z katalogu poniżej. Dopasuj kolory i kroje do mojego designu.
+
+[tu wklejony katalog]</pre>
+      <div class="act"><button class="btn" data-copy-all>Kopiuj cały katalog dla AI</button></div>
+      <small>Plik na dysku: <code>dla-ai.md</code> (__AI_KB__ KB)</small>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Nagrania oryginału: Chrome w tle, 1440 × 900. Komponenty odtwarzają mechanizm na własnych materiałach, bez kodu i zasobów oryginalnej strony.</div></footer>
+
+<div id="tray"><span>Zestaw: <b id="tray-n"></b></span><button class="btn sm" id="tray-copy">Kopiuj zestaw dla AI</button><button class="x" id="tray-clear">Wyczyść</button></div>
+<dialog id="zoom"><video muted loop playsinline controls></video></dialog>
+
+<script>
+__KOMPONENT__
+</script>
+<script>
+const DATA = __DATA_JSON__;
+const AI_HEAD = __AI_HEAD_JSON__;
+const AI_ALL = __AI_ALL_JSON__;
+const MAPA = __MAPA_JSON__;
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const byNr = (n) => DATA.find((a) => a.nr === n);
+const FIT_ORDER = ["Wejście strony", "Hero", "Menu", "Przyciski", "Napisy", "Karty i listy", "Ilustracje i ikony", "Przewijanie", "Przejścia", "Tło i kursor"];
+
+// --- mapa oryginału: klatki kolejnych etapów wizyty z numerami animacji ---
+if (MAPA.length) {
+  document.getElementById("map").innerHTML = MAPA.map((s, i) => `
+    <div class="stop">
+      <div class="sh"><span>Krok ${i + 1}</span><b>${esc(s.nazwa)}</b></div>
+      <div class="fr"><img src="${s.klatka}" alt="" loading="lazy">${s.punkty.map((p) => { const a = byNr(p.nr); return `<button class="pin${a.komponent ? "" : " no"}${p.x > 68 ? " r" : p.x < 32 ? " l" : ""}" style="left:${p.x}%;top:${p.y}%" data-go="${p.nr}" data-n="${esc(a.nazwa)}">${p.nr}</button>`; }).join("")}</div>
+      <ol>${[...s.punkty].sort((a, b) => a.nr - b.nr).map((p) => `<li><button data-go="${p.nr}"><i>${pad(p.nr)}</i>${esc(byNr(p.nr).nazwa)}</button></li>`).join("")}</ol>
+    </div>`).join("");
+} else document.querySelectorAll("[data-mapa]").forEach((el) => (el.hidden = true));
+// najazd na numer albo nazwę pod klatką: w klatce gra nagranie tej animacji
+const mapEl = document.getElementById("map");
+function preview(el, on) {
+  const stop = el.closest(".stop"), fr = stop && stop.querySelector(".fr");
+  if (!fr) return;
+  let v = fr.querySelector("video.pv");
+  fr.querySelectorAll(".pin").forEach((p) => p.classList.toggle("cur", on && p.dataset.go === el.dataset.go));
+  if (!on) { fr.classList.remove("play"); if (v) v.pause(); return; }
+  if (!v) { v = document.createElement("video"); v.className = "pv"; v.muted = true; v.loop = true; v.playsInline = true; fr.insertBefore(v, fr.querySelector(".pin")); }
+  const src = "klipy/" + byNr(+el.dataset.go).klip + ".mp4";
+  if (v.dataset.src !== src) { v.dataset.src = src; v.src = src; }
+  fr.classList.add("play"); v.play().catch(() => {});
+}
+for (const [evt, on] of [["mouseover", true], ["mouseout", false], ["focusin", true], ["focusout", false]])
+  mapEl.addEventListener(evt, (e) => { const el = e.target.closest("[data-go]"); if (el) preview(el, on); });
+
+// --- tytuł: pierwsza animacja działa od razu na samej stronie ---
+if (typeof fluidText === "function") fluidText(document.getElementById("title"), { colors: ["#e8590c", "#e8590c", "#e8590c", "#e8590c"], radius: 130, distort: 26, padding: 60 });
+
+// --- przykłady na żywo ---
+const acts = (a) => `<div class="act"><button class="btn sm" data-copy="${a.nr}">${a.komponent ? "Kopiuj do projektu" : "Kopiuj opis dla AI"}</button><button class="btn sm sec" data-pick="${a.nr}">+ Do zestawu</button></div>`;
+const texts = (a) => `<dl><div><dt>Co znajduje się na animacji</dt><dd>${esc(a.co)}</dd></div><div><dt>Jak to jest zrobione</dt><dd>${esc(a.jak)}</dd></div></dl>`;
+const fits = (a) => (a.pasuje && a.pasuje.length ? `<div class="fits"><span>Pasuje do:</span>${a.pasuje.map((p) => `<button data-fit-set="${esc(p)}" data-from-card>${esc(p)}</button>`).join("")}</div>` : "");
+const fitAttr = (a) => `id="a${a.nr}" data-fit="${esc((a.pasuje || []).join("|"))}"`;
+document.getElementById("examples").innerHTML = DATA.filter((a) => a.wyrozniony && a.komponent).sort((a, b) => a.wyrozniony - b.wyrozniony).map((a) => `
+  <article class="ex" ${fitAttr(a)}>
+    <div class="ex-live"><div class="bar"><span class="tag">Na żywo</span><div class="seg"><button class="on" data-view="live">Nasza wersja</button><button data-view="orig">Oryginał</button></div><a class="open" href="komponenty/${a.komponent}.demo.html" target="_blank">Pełny ekran ↗</a></div>
+      <div class="stage"><div class="live" data-live="komponenty/${a.komponent}.demo.html"></div><video class="ov" hidden src="klipy/${a.klip}.mp4" muted loop playsinline preload="none" data-zoom="klipy/${a.klip}.mp4"></video></div></div>
+    <div class="ex-info">
+      <div class="top"><span class="n">${pad(a.nr)}</span><h3>${esc(a.nazwa)}</h3></div>
+      ${fits(a)}
+      ${texts(a)}
+      ${acts(a)}
+    </div>
+  </article>`).join("");
+
+// --- spis pozostałych ---
+document.getElementById("grid").innerHTML = DATA.filter((a) => !(a.wyrozniony && a.komponent)).map((a) => `
+  <article class="item" ${fitAttr(a)}>
+    <div class="mbar"><span class="lab">Nagranie oryginału</span>${a.komponent ? `<button class="tog" data-tog="komponenty/${a.komponent}.demo.html">▶ Zobacz na żywo</button>` : ""}</div>
+    <div class="media"><video src="klipy/${a.klip}.mp4" muted loop playsinline preload="metadata" data-auto data-zoom="klipy/${a.klip}.mp4"></video></div>
+    <div class="b">
+      <div class="top"><span class="n">${pad(a.nr)}</span><h3>${esc(a.nazwa)}</h3></div>
+      ${fits(a)}
+      ${texts(a)}
+      ${acts(a)}
+    </div>
+  </article>`).join("");
+
+// --- filtr „gdzie to pasuje” działa na przykłady i na spis naraz ---
+const FITS = FIT_ORDER.filter((f) => DATA.some((a) => (a.pasuje || []).includes(f)));
+let fit = "";
+function setFit(f) {
+  fit = f && f !== fit ? f : "";
+  document.querySelectorAll("article[data-fit]").forEach((el) => { el.hidden = !!fit && !el.dataset.fit.split("|").includes(fit); });
+  document.querySelectorAll("#chips .chip").forEach((b) => b.classList.toggle("on", b.dataset.fitSet === fit));
+  document.querySelectorAll("[data-empty]").forEach((p) => { p.hidden = !fit || !!document.querySelector(`#${p.dataset.empty} article:not([hidden])`); });
+  const note = document.getElementById("fnote"); note.hidden = !fit; note.querySelector("b").textContent = fit;
+}
+if (FITS.length) {
+  document.getElementById("filt").hidden = false;
+  document.getElementById("chips").innerHTML = `<button class="chip on" data-fit-set="">Wszystkie<small>${DATA.length}</small></button>` + FITS.map((f) => `<button class="chip" data-fit-set="${esc(f)}">${esc(f)}<small>${DATA.filter((a) => (a.pasuje || []).includes(f)).length}</small></button>`).join("");
+}
+function go(nr) {
+  const el = document.getElementById("a" + nr); if (!el) return;
+  if (el.hidden) setFit("");
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
+// --- okna na żywo ładują się dopiero przy ekranie i zwalniają po odjechaniu ---
+const mount = (el) => { if (el.dataset.off) return; if (!el.firstChild) { const f = document.createElement("iframe"); f.src = el.dataset.live; f.title = "Pokaz komponentu"; el.appendChild(f); } };
+const liveIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mount(e.target); else if (!e.target.dataset.keep) e.target.replaceChildren(); }), { rootMargin: "500px 0px" });
+document.querySelectorAll("#examples .live").forEach((el) => liveIO.observe(el));
+const vidIO = new IntersectionObserver((es) => es.forEach((e) => { e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }), { threshold: 0.2 });
+document.querySelectorAll("video[data-auto]").forEach((v) => vidIO.observe(v));
+
+// --- kopiowanie ---
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  if (btn) { const old = btn.textContent; btn.textContent = "Skopiowane ✓"; setTimeout(() => (btn.textContent = old), 1500); }
+}
+const pack = (nrs) => AI_HEAD + "\n\nDo wdrożenia: " + nrs.map(pad).join(", ") + "\n\n" + nrs.map((n) => DATA.find((a) => a.nr === n).ai).join("\n\n---\n\n") + "\n";
+
+// --- zestaw ---
+const picked = new Set();
+const tray = document.getElementById("tray");
+function refresh() {
+  document.querySelectorAll("[data-pick]").forEach((b) => { const on = picked.has(+b.dataset.pick); b.classList.toggle("on", on); b.textContent = on ? "✓ W zestawie" : "+ Do zestawu"; });
+  const nrs = [...picked].sort((a, b) => a - b);
+  document.getElementById("tray-n").textContent = nrs.map(pad).join(", ");
+  tray.classList.toggle("show", nrs.length > 0);
+}
+
+const dlg = document.getElementById("zoom"), dv = dlg.querySelector("video");
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const c = t.closest("[data-copy]"); if (c) return copy(pack([+c.dataset.copy]), c);
+  const all = t.closest("[data-copy-all]"); if (all) return copy(AI_ALL, all);
+  const p = t.closest("[data-pick]"); if (p) { const n = +p.dataset.pick; picked.has(n) ? picked.delete(n) : picked.add(n); return refresh(); }
+  if (t.id === "tray-copy") return copy(pack([...picked].sort((a, b) => a - b)), t);
+  if (t.id === "tray-clear") { picked.clear(); return refresh(); }
+  const gg = t.closest("[data-go]"); if (gg) return go(+gg.dataset.go);
+  const fs = t.closest("[data-fit-set]");
+  if (fs) { const f = fs.dataset.fitSet; if (fs.hasAttribute("data-from-card")) { if (f !== fit) setFit(f); document.getElementById("filt").scrollIntoView({ behavior: "smooth", block: "start" }); } else setFit(f); return; }
+  const v = t.closest("[data-view]");
+  if (v) {
+    const box = v.closest(".ex-live"), live = box.querySelector(".live"), ov = box.querySelector(".ov"), orig = v.dataset.view === "orig";
+    box.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b === v));
+    box.querySelector(".tag").textContent = orig ? "Nagranie oryginału" : "Na żywo";
+    ov.hidden = !orig;
+    if (orig) { live.dataset.off = "1"; live.replaceChildren(); ov.play().catch(() => {}); } else { ov.pause(); delete live.dataset.off; mount(live); }
+    return;
+  }
+  const g = t.closest("[data-tog]");
+  if (g) {
+    const card = g.closest(".item"), m = card.querySelector(".media"), on = !g.classList.contains("on");
+    g.classList.toggle("on", on); g.textContent = on ? "Wróć do nagrania" : "▶ Zobacz na żywo";
+    card.querySelector(".lab").textContent = on ? "Na żywo" : "Nagranie oryginału";
+    m.querySelector("video").style.visibility = on ? "hidden" : "";
+    if (on) { const l = document.createElement("div"); l.className = "live"; l.dataset.live = g.dataset.tog; m.appendChild(l); mount(l); } else m.querySelector(".live").remove();
+    return;
+  }
+  const z = t.closest("[data-zoom]"); if (z) { dv.src = z.dataset.zoom; dlg.showModal(); dv.play().catch(() => {}); return; }
+  if (t === dlg) { dlg.close(); dv.pause(); }
+});
+</script>
+</body>
+</html>

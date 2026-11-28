@@ -1,0 +1,17 @@
+{
+  "nazwa": "przyklad.studio",
+  "url": "https://przyklad.studio/",
+  "opis": "Studio projektowe z Gdańska, które robi strony i identyfikacje marek. Strona główna to jedna długa scena z dużą typografią i kaflami projektów składanymi przewijaniem.",
+  "technologie_opis": "Zwykła strona HTML. Prawie cały ruch to przejścia CSS przełączane klasami i krótki własny JavaScript, a tło hero rysuje jedno płótno WebGL.",
+  "technologie": [
+    {"nazwa": "CSS", "etykieta": "12 @keyframes", "opis": "Przejścia na transform i kolorach, krzywa cubic-bezier(.6,0,0,1) w całym interfejsie."},
+    {"nazwa": "Własny JavaScript", "etykieta": "bez GSAP", "opis": "Ruch zależny od przewijania i menu na sprężynie."},
+    {"nazwa": "WebGL", "etykieta": "3 shadery", "opis": "Falujące tło pod nagłówkiem, reaguje na kursor."},
+    {"nazwa": "Font zmienny", "etykieta": "2 osie", "opis": "Grubość i szerokość liter animowane przy najechaniu."}
+  ],
+  "mapa": [
+    {"nazwa": "Wejście", "klatka": "mapa/k1.jpg", "punkty": [{"nr": 1, "x": 50, "y": 46}]},
+    {"nazwa": "Ekran startowy", "klatka": "mapa/k2.jpg", "punkty": [{"nr": 2, "x": 40, "y": 44}, {"nr": 3, "x": 86, "y": 12}, {"nr": 4, "x": 24, "y": 78}]},
+    {"nazwa": "Projekty", "klatka": "mapa/k3.jpg", "punkty": [{"nr": 5, "x": 50, "y": 52}, {"nr": 6, "x": 78, "y": 30}]}
+  ]
+}

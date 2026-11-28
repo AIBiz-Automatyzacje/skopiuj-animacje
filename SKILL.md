@@ -1,0 +1,173 @@
+---
+name: skopiuj-animacje
+description: Kopiuje animacje z dowolnej strony internetowej. Wchodzi na stronę jak człowiek, nagrywa animacje, odczytuje z kodu czasy, krzywe i parametry, odbudowuje mechanizm jako samodzielne komponenty (jeden plik JS, bez bibliotek) i składa raport HTML z mapą oryginału, przykładami na żywo i paczkami kodu do skopiowania do własnej sesji kodowania. Używaj zawsze, gdy użytkownik podaje adres strony i chce „taką animację”, „taki efekt”, „skopiować ruch”, „zobaczyć, jak to jest zrobione”, „rozebrać stronę”, gdy pyta „jak oni zrobili ten scroll”, gdy chce przebudować raport biblioteki animacji albo przygotować narzędzia (init, instalacja dev-browser i ffmpeg). Także na hasła „skopiuj animacje”, „biblioteka animacji”, „animacje ze strony”, „/skopiuj-animacje”. Skill nie koduje w projekcie użytkownika, tylko oddaje raport i kod do skopiowania. Działa na macOS, Windowsie i Linuksie.
+---
+
+# Skopiuj animacje
+
+Z dowolnej strony robisz bibliotekę: nagranie każdej animacji, opis mechanizmu, własny komponent i raport,
+z którego jednym kliknięciem kopiuje się paczkę kodu dla asystenta AI.
+
+**Gdzie kończy się ten skill.** Skill kopiuje, opisuje i generuje kod. Wstawianie animacji do czyjegoś projektu
+to osobna robota w sesji tego projektu: użytkownik wkleja tam paczkę skopiowaną z raportu. Dlatego na prośbę
+„wstaw mi to na moją stronę” nie edytujesz projektu, tylko prowadzisz do sekcji „Co dalej z kodem”.
+
+**Co bierzemy z oryginału.** Mechanizm i wartości: czasy, krzywe, kolory, parametry shaderów. Kod piszemy
+własny. Modele 3D, zdjęcia, filmy, kroje, logotypy i teksty zostają u właściciela strony. Na stronie zachowujesz
+się jak zwykły gość: bez logowania, bez wysyłania formularzy, bez obchodzenia zabezpieczeń.
+
+`SKILL` w tym dokumencie oznacza folder, w którym leży ten plik.
+
+## Tryby
+
+| Prośba użytkownika | Tryb | Co czytasz |
+|---|---|---|
+| „przygotuj narzędzia”, pierwsze użycie, błąd braku narzędzia | `init` | sekcja niżej |
+| adres strony + „skopiuj”, „rozbierz”, „chcę taką animację”, „jak to zrobili” | `rozbierz` | `references/rozbiorka.md`, potem `references/komponenty.md` |
+| „przebuduj raport”, zmiana w komponencie albo w danych | `raport` | sekcja niżej |
+| „wstaw to do mojego projektu”, „przerób moją stronę w tym stylu” | poza skillem | sekcja „Co dalej z kodem” |
+
+Pliki z `references/` czytaj dopiero wtedy, gdy wchodzisz w dany tryb. Każdy ma komplet zasad swojego etapu.
+
+## Mac, Windows, Linux
+
+Skill działa na wszystkich trzech. Różnice, o których musisz pamiętać:
+
+- **Python.** W tym dokumencie komenda to `python3`. Na Windowsie zwykle jest `python` albo `py -3`
+  (`init` wypisuje, która działa). Skrypty używają tylko biblioteki standardowej.
+- **Powłoka.** Przykłady są w składni bash. Na Windowsie Claude Code uruchamia je w Git Bash, więc działają
+  bez zmian. W czystym PowerShellu zamiast `cat a b > c` użyj `Get-Content a, b | Set-Content c`.
+- **Ścieżki.** `~` to folder domowy (na Windowsie `C:\Users\<nazwa>`). W skryptach dla dev-browser i w adresach
+  `file:///` pisz ukośniki w prawo także na Windowsie: `C:/Users/…/plik.png`, `file:///C:/Users/…/raport.html`.
+- **ffmpeg.** Komendy są te same. Nie używaj wzorców `-pattern_type glob` (na Windowsie ich nie ma) ani filtra
+  `drawtext` (wiele kompilacji go nie ma).
+
+## Gdzie leży biblioteka
+
+1. Użytkownik podał folder: używasz go.
+2. Nie podał: szukasz istniejącej biblioteki w projekcie (folder, który ma podfoldery z `animacje.json`), np.
+   `find . -maxdepth 6 -name animacje.json -not -path "*/node_modules/*"`.
+3. Nie ma żadnej: zakładasz `animacje-stron/` w bieżącym folderze i mówisz użytkownikowi, gdzie powstała.
+
+Układ: `<biblioteka>/index.html` (spis stron) oraz `<biblioteka>/<strona>/` z plikami `animacje.json`, `site.json`,
+`klipy/`, `komponenty/`, `zrodla/`, `mapa/`, `raport.html`, `dla-ai.md`. Nazwa folderu strony to krótki slug
+z domeny (`lusion`, `dropbox-brand`).
+
+Surowe nagrania i pliki robocze trzymasz poza biblioteką, w `~/.dev-browser/v1/tmp/animacje-<strona>/`.
+Ważą setki megabajtów i nie powinny trafić do repozytorium ani do synchronizacji. Po akceptacji raportu
+zaproponuj ich usunięcie.
+
+## Tryb `init`: narzędzia
+
+Skill potrzebuje Node.js 18+, Pythona 3.8+, ffmpeg (z koderem libx264) i CLI `dev-browser` z przeglądarką Chrome.
+
+1. Sprawdź stan (niczego nie instaluje):
+   - macOS i Linux: `bash SKILL/scripts/init.sh`
+   - Windows: `powershell -ExecutionPolicy Bypass -File SKILL/scripts/init.ps1`
+     (uruchomienie `bash SKILL/scripts/init.sh` w Git Bash samo przekazuje robotę do `init.ps1`)
+2. Jeśli czegoś brakuje, powiedz użytkownikowi, co zostanie zainstalowane i czym (Homebrew na macOS, apt, dnf,
+   pacman albo zypper na Linuksie, winget na Windowsie, do tego npm), i po jego zgodzie uruchom to samo
+   z `--install` (Windows: `-Install`). Instalacja zmienia system użytkownika, dlatego nie robisz jej bez pytania.
+3. Skrypt kończy próbą całego łańcucha: przeglądarka w tle nagrywa krótki film, ffmpeg zamienia go na mp4.
+   „Gotowe: wszystko działa” oznacza, że można zaczynać.
+4. Czego skrypt nie umie zainstalować sam (brak Homebrew albo winget, komenda wymagająca hasła administratora),
+   wypisuje jako gotowe komendy. Przekaż je użytkownikowi dokładnie w tej postaci.
+5. Na Windowsie po instalacji przez winget trzeba otworzyć nowe okno terminala, żeby system zobaczył nowe programy.
+
+Przed trybem `rozbierz` uruchom sprawdzenie (krok 1), chyba że w tej rozmowie już przeszło.
+
+## Tryb `rozbierz`: od adresu do raportu
+
+Zanim zaczniesz, powiedz użytkownikowi, ile to kosztuje, i ustal zakres:
+
+- **pełna rozbiórka**: 12 do 22 animacji, komponent dla każdej, którą da się odbudować. To długa praca:
+  jedna sesja na nagrania i spis, dwie na komponenty, potem złożenie. Zużywa dużo limitu;
+- **szybka rozbiórka**: do 6 najważniejszych animacji i 3 do 4 komponenty, w jednej sesji, zwykle
+  kwadrans do pół godziny. Wybierz ją, gdy użytkownik chce „kilka najlepszych”, „na próbę” albo wskazał
+  konkretną animację.
+
+### Etapy
+
+1. **Rozbiórka** wg `references/rozbiorka.md`: nagrania, kod, klipy, `animacje.json`, `site.json` z mapą,
+   propozycje komponentów w dwóch partiach.
+2. **Punkt kontrolny.** Pokaż użytkownikowi spis animacji (numer, nazwa, czy będzie komponent) i wskaż znak
+   rozpoznawczy strony. Zapytaj, czy czegoś brakuje. Pomiń pytanie tylko wtedy, gdy użytkownik z góry poprosił
+   o całość bez przerw.
+3. **Komponenty** wg `references/komponenty.md`. Znak rozpoznawczy powstaje pierwszy.
+4. **Przegląd**: plansza zrzutów wszystkich pokazów (`scripts/przeglad-demo.js`), błędy konsoli, a potem
+   `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`. Błędy poprawiasz, uwagi oceniasz.
+5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
+6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), jeden duży
+   przykład, spis. Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
+
+### Praca z sesjami pomocniczymi
+
+Jeśli masz narzędzie do uruchamiania subagentów, główna rozmowa tylko prowadzi, a robotę wykonują sesje
+pomocnicze na najmocniejszym dostępnym modelu: jedna na etap 1, dwie równolegle na etap 3 (partia A: interfejs
+w HTML/CSS/JS, partia B: canvas i WebGL). Każda dostaje ścieżkę do swojego pliku z `references/`, folder strony,
+folder roboczy, unikalną nazwę przeglądarki i listę slugów. Po etapie 1 sprawdź, że każdy proponowany slug
+trafił do którejś partii: slug bez partii to komponent, którego nikt nie zbuduje, a bywa nim właśnie
+najważniejsza animacja.
+
+Bez subagentów robisz etapy po kolei sam. Wtedy tym bardziej zacznij od szybkiej rozbiórki.
+
+### Co mówisz na koniec
+
+Ścieżkę do raportu, liczby (animacji, komponentów, które zostały samym opisem i dlaczego), własną ocenę
+zgodności z oryginałem dla znaku rozpoznawczego, to, czego nie sprawdziłeś, oraz jak zabrać kod do projektu
+(sekcja niżej). Zrzuty pokazują pojedyncze chwile, więc płynność ruchu ocenia użytkownik: poproś go o to wprost.
+
+## Co dalej z kodem
+
+Skill kończy pracę na raporcie. Animację do projektu zabiera się tak:
+
+1. Otwórz `<strona>/raport.html`, przy wybranej animacji kliknij **„Kopiuj do projektu”**. Kilka naraz:
+   „Do zestawu” przy każdej, potem „Kopiuj zestaw dla AI” na pasku u dołu.
+2. Wklej skopiowany tekst w sesji asystenta otwartej w swoim projekcie, z prośbą w rodzaju:
+   „Wprowadź do mojego projektu animacje z katalogu poniżej. Dopasuj kolory i kroje do mojego designu.”
+3. Zamiast wklejania można podać tamtej sesji ścieżkę do `<strona>/dla-ai.md` i numery animacji.
+
+Paczka zawiera wszystko, czego potrzebuje sesja kodująca: opis, parametry z oryginału, sposób użycia, pełny kod
+komponentu i listę pułapek przy wdrożeniu (przypinanie sekcji, postój gotowego stanu, limity WebGL, wąski ekran).
+
+Gdy użytkownik prosi ten skill o wstawienie animacji do projektu albo o przerobienie strony „w stylu” innej,
+powiedz mu to wprost i podaj trzy kroki powyżej razem ze ścieżką do raportu i numerami pasujących animacji
+(filtr „Gdzie chcesz jej użyć?” i pole „Gdzie pasuje” pomagają je dobrać). Przy prośbie „w stylu strony” wskaż
+znak rozpoznawczy strony (animacja z `wyrozniony: 1`): bez niego wynik wyjdzie jak inny projekt z podobnymi
+ozdobnikami. Jeśli znak rozpoznawczy nie ma jeszcze komponentu, zaproponuj dobudowanie go w tym skillu.
+
+## Tryb `raport`: przebudowa
+
+Po każdej zmianie komponentu, `animacje.json` albo `site.json`:
+
+```bash
+python3 SKILL/scripts/sprawdz.py <biblioteka> [strona]
+python3 SKILL/scripts/zbuduj-raport.py <biblioteka> [strona ...]
+```
+
+Skrypt składa `raport.html` i `dla-ai.md` każdej wskazanej strony oraz `index.html` całej biblioteki.
+Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpisze. Szablon raportu to
+`SKILL/assets/szablon.html`, a słownik miejsc użycia (`pasuje`) jest w nim zapisany jako `FIT_ORDER`.
+
+## Co jest w raporcie
+
+- **Mapa oryginału**: klatki kolejnych etapów wizyty z numerami animacji. Najazd na numer odtwarza w klatce
+  nagranie tej animacji, kliknięcie przewija do jej karty.
+- **Przykłady na żywo**: duże okna z działającymi komponentami, z przełącznikiem „Nasza wersja / Oryginał”.
+- **Filtr „Gdzie chcesz jej użyć?”**: hero, menu, przyciski, napisy, karty, przewijanie i pozostałe grupy.
+- **Spis pozostałych animacji**, technologie strony i sekcja dla asystenta AI.
+- Przy każdej animacji przycisk „Kopiuj do projektu” (paczka dla asystenta: opis, parametry, użycie, kod)
+  i „Do zestawu” (kilka animacji naraz).
+- Pole `w_akcji` w `site.json` dodaje przycisk prowadzący do strony zbudowanej z tych komponentów.
+
+## Pliki skilla
+
+- `scripts/init.sh`, `scripts/init.ps1`: sprawdzenie i instalacja narzędzi (macOS i Linux, Windows).
+- `scripts/hook.js`: przechwytywanie shaderów i uniformów, doklejane przed scenariuszem nagrania.
+- `scripts/scenariusz-wzor.js`: wzór scenariusza nagrywającego (wejście, mysz, przewijanie, animacje CSS).
+- `scripts/przeglad-demo.js`: zrzut każdego pokazu i lista błędów konsoli.
+- `scripts/sprawdz.py`: kontrola danych strony i komponentów przed złożeniem raportu.
+- `scripts/zbuduj-raport.py`: raporty, katalogi dla AI i spis biblioteki.
+- `assets/szablon.html`: szablon raportu. `assets/ciecz-na-tekscie.js` i `.demo.html`: wzorzec komponentu i pokazu
+  (ten sam efekt animuje tytuł raportu).
+- `assets/przyklad-site.json`, `assets/przyklad-animacje.json`: wzory danych.

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciecz na tekście</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden}
+body{display:grid;place-items:center;cursor:crosshair;transition:background-color .4s}
+body.aa{background:#faf8f4;background-image:linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,20,20,.045) 1px,transparent 1px);background-size:32px 32px}
+body.perla{background:#e6d2d4}
+h1{margin:0;text-align:center}
+.aa h1{font:400 clamp(30px,9.4vw,120px)/.98 "Archivo Black",sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:#141414}
+.aa h1 em{font-style:normal;display:block}
+.perla h1{font:500 clamp(30px,9vw,112px)/.96 Inter,sans-serif;letter-spacing:-.045em;color:#212121}
+.perla h1 em{display:block;font:italic 400 1.1em/.95 "Instrument Serif",serif;letter-spacing:-.02em}
+.hint{position:fixed;left:3vw;bottom:3vh;font:700 clamp(18px,3vw,30px)/1 Caveat,cursive;color:#e8590c}
+.sw{position:fixed;right:3vw;bottom:3vh;display:flex;gap:6px}
+.sw button{font:700 clamp(10px,1.3vw,13px)/1 Inter,sans-serif;padding:.7em .9em;border-radius:8px;border:1.5px solid #141414;background:#fff;color:#141414;cursor:pointer}
+.sw button.on{background:#141414;color:#fff}
+</style>
+</head>
+<body class="aa">
+<h1 id="t"><em>Przejedź myszą</em>po napisie</h1>
+<div class="hint">← rusz kursorem</div>
+<div class="sw"><button data-p="aa" class="on">Tusz i pomarańcz</button><button data-p="perla">Perłowy jak w oryginale</button></div>
+<script src="ciecz-na-tekscie.js"></script>
+<script>
+const PAL = { aa: ["#e8590c", "#e8590c", "#e8590c", "#e8590c"], perla: ["#ffffff", "#eecfff", "#b5bbff", "#f4e0ff"] };
+const fx = fluidText(document.getElementById("t"), { colors: PAL.aa });
+document.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x === b));
+  document.body.className = b.dataset.p;
+  if (fx) { fx.set({ colors: PAL[b.dataset.p] }); requestAnimationFrame(() => fx.redraw()); }
+}));
+
+// pokaz bez udziału użytkownika: po załadowaniu kursor-duch raz przejeżdża po napisie
+if (fx) {
+  let t0 = null, done = false;
+  window.addEventListener("pointermove", (e) => { if (e.isTrusted) done = true; }, { passive: true });
+  const ghost = (now) => {
+    if (done) return;
+    t0 = t0 || now;
+    const k = (now - t0) / 2600;
+    if (k > 1) return;
+    const r = document.getElementById("t").getBoundingClientRect();
+    const x = r.left + r.width * (0.05 + 0.9 * (0.5 - 0.5 * Math.cos(k * Math.PI * 2)));
+    const y = r.top + r.height * (0.5 + 0.3 * Math.sin(k * Math.PI * 4));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y }));
+    requestAnimationFrame(ghost);
+  };
+  setTimeout(() => requestAnimationFrame(ghost), 700);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+[
+  {
+    "nr": 1,
+    "klip": "01-wejscie-logo",
+    "nazwa": "Logo rysowane kreską",
+    "komponent": "logo-rysowane-kreska",
+    "wyrozniony": 2,
+    "pasuje": ["Wejście strony", "Ilustracje i ikony"],
+    "co": "Na białym ekranie pojawia się kontur logo kreślony jedną linią, a potem logo zjeżdża w lewy dolny róg.",
+    "jak": "Logo to ścieżka SVG z animowaną długością kreski. Po narysowaniu element zmienia położenie przejściem CSS na transform.",
+    "parametry": "Rysowanie 1,2 s, krzywa cubic-bezier(.6,0,0,1), zjazd 0,8 s po przerwie 0,3 s, grubość kreski 2 px."
+  },
+  {
+    "nr": 5,
+    "klip": "05-kafle-z-przewijania",
+    "nazwa": "Kafle składane przewijaniem",
+    "komponent": "kafle-z-przewijania",
+    "wyrozniony": 1,
+    "pasuje": ["Karty i listy", "Przewijanie"],
+    "co": "Przy przewijaniu z czterech stron wlatuje osiem kolorowych kafli i składa się w mozaikę wokół małego kwadratu pośrodku.",
+    "jak": "Sekcja jest przypięta do ekranu, a postęp przewijania przesuwa i skaluje każdy kafel od pozycji startowej do miejsca w siatce.",
+    "parametry": "Trasa 300vh, skala startowa 2, krzywa postępu cubic-bezier(1,.25,.85,1), odstęp kafli 10 px."
+  },
+  {
+    "nr": 6,
+    "klip": "06-film-w-tle",
+    "nazwa": "Film w plamie światła",
+    "komponent": null,
+    "wyrozniony": 0,
+    "pasuje": ["Przewijanie"],
+    "co": "Za nagłówkiem rozbłyska miękka plama światła, w której widać fragmenty filmów z projektów studia.",
+    "jak": "Shader miesza kilka filmów i maskuje je rozmytym kołem. Bez filmów studia efektu nie da się odtworzyć, więc zostaje sam opis.",
+    "parametry": "Promień plamy 0,35 wysokości okna, rozmycie brzegu 0,2, wejście 1,5 s."
+  }
+]

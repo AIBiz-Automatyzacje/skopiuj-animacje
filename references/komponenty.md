@@ -1,0 +1,150 @@
+# Budowa komponentów animacji
+
+Budujesz samodzielne komponenty, które odtwarzają MECHANIZM animacji zaobserwowanych na rozbieranej stronie.
+Kod piszesz od zera. Nie kopiujesz kodu ani zasobów tamtej strony: shadery i CSS z folderu `zrodla/` służą
+wyłącznie do zrozumienia mechanizmu i odczytania wartości (czasy, krzywe, kolory, parametry). Modele 3D, zdjęcia,
+filmy, kroje, logotypy i teksty oryginału zostają u właściciela.
+
+Oznaczenia: `SKILL` to folder tego skilla, `ROOT` to folder strony w bibliotece, `ROBOCZY` to folder roboczy
+poza biblioteką.
+
+## Skąd bierzesz wiedzę
+
+- Wzorzec stylu kodu: `SKILL/assets/ciecz-na-tekscie.js` (przeczytaj w całości przed pisaniem) i pokaz obok,
+  `SKILL/assets/ciecz-na-tekscie.demo.html`.
+- `ROOT/klipy/NN-nazwa.mp4`: nagrania oryginału. Klatkę wyciągasz tak:
+  `ffmpeg -v error -y -ss 1.5 -i ROOT/klipy/02-oczy.mp4 -frames:v 1 ROBOCZY/o.png` i oglądasz ją jako obraz.
+  Planszę z wielu klatek robisz filtrem `fps=2,scale=360:-1,tile=4x3`.
+- `ROOT/animacje.json`: opis każdej animacji (pola `co`, `jak`, `parametry`).
+- `ROOT/zrodla/`: shadery pogrupowane nagłówkami `PROGRAM N`, wartości parametrów, wyciąg CSS.
+- `ROBOCZY/PROPOZYCJE.md`: mechanizmy i pomysły na pokazy z etapu rozbiórki.
+
+## Co oddajesz na każdy komponent
+
+Dokładnie dwa pliki w `ROOT/komponenty/`: `<slug>.js` (komponent) i `<slug>.demo.html` (samodzielny pokaz).
+Slug równy polu `komponent` w `animacje.json`. Niczego innego w bibliotece nie zmieniasz.
+
+Kod komponentu trafia potem do raportu jako paczka „Kopiuj do projektu” i jest wklejany w zupełnie innej sesji,
+która nie widziała ani oryginału, ani tej rozbiórki. Komentarz na górze pliku jest dla niej jedyną instrukcją,
+więc ma mówić wszystko, czego potrzeba do podłączenia.
+
+Kolejność pracy: najpierw animacja z `wyrozniony: 1` (znak rozpoznawczy strony). Jeśli zabraknie czasu albo
+limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
+
+## Zasady dla `<slug>.js`
+
+- Jeden plik, zero zależności, zwykły skrypt (bez `import`/`export`), definiuje JEDNĄ funkcję globalną.
+  Na końcu: `if (typeof module !== "undefined" && module.exports) module.exports = { nazwaFunkcji };`
+- Na górze komentarz po polsku jak we wzorcu: nazwa, jedno zdanie co robi, blok „Użycie:” z gotowym HTML
+  (3 do 10 wciętych linii, bez pustej linii w środku), potem zdania o mechanizmie i wymaganiach.
+  W komentarzu zapisz też ograniczenia, o które potknie się wdrażający: limity (np. „najwyżej 8 kafli”),
+  wymagany układ HTML (np. „tytuł musi być bezpośrednim dzieckiem kafla”), zachowanie na wąskim ekranie,
+  rzeczy, które komponent robi przy okazji (np. „kliknięcie chowa cały panel”).
+- Opcje w jednym obiekcie z wartościami domyślnymi i krótkim komentarzem po polsku przy każdej.
+- Zwraca obiekt z `destroy()` (sprząta listenery, elementy, style, kontekst WebGL) i ewentualnie metodami
+  sterującymi (`play()`, `setProgress()`).
+- Szanuje `prefers-reduced-motion: reduce` (stan końcowy bez animacji) i działa sensownie na wąskim ekranie
+  (ok. 390 px): lżejszy wariant albo statyczny układ.
+- Pętla `requestAnimationFrame` stoi, gdy element jest poza ekranem (IntersectionObserver), karta w tle albo
+  nic się nie dzieje.
+- Kolory, kroje i treść bierze z elementu i CSS użytkownika albo z opcji. Żadnych zaszytych cudzych tekstów,
+  obrazów ani nazw krojów.
+- Nie przechwytuje kółka myszy i sam niczego nie dosuwa. Strona z komponentem przewija się normalnie.
+- Gdy HTML nie spełnia wymagań (brak elementów z wymaganym atrybutem, za mało pozycji), komponent pisze
+  jedno zrozumiałe `console.warn` zamiast milczeć. Wdrażający inaczej nie wie, czemu nic się nie dzieje.
+- Nazwy w kodzie po angielsku, komentarze po polsku, bez półpauz i myślników jako przerywników zdań.
+
+### Style, które nie psują strony
+
+Komponent wstrzykuje potrzebny CSS sam, ale tak, żeby zawsze przegrywał ze stylami strony. Inaczej jego reguła
+po cichu wyłącza np. `position: sticky` albo ukrywanie na telefonie ustawione przez wdrażającego:
+
+```js
+if (!document.getElementById("abc-style")) {
+  const st = document.createElement("style");
+  st.id = "abc-style";
+  st.textContent = `:where(.abc-root){position:relative;overflow:hidden}
+:where(.abc-item){position:absolute;will-change:transform}`;
+  document.head.insertBefore(st, document.head.firstChild); // na początku <head>, przed stylami strony
+}
+```
+
+Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!important`. To, co musi wygrać
+(transformacja liczona co klatkę), ustawiasz stylem inline na elemencie.
+
+### Sceny sterowane przewijaniem
+
+- Postęp liczysz z przewinięcia wskazanego elementu (opcja `track`) i dajesz też `setProgress(0..1)`.
+- Dodaj opcję postoju (`hold`, domyślnie jedna wysokość okna), przez którą gotowy stan stoi w miejscu,
+  zanim sekcja odjedzie. Bez postoju złożony układ znika w chwili, gdy się ułożył, i nikt go nie zobaczy.
+  Scena z wieloma pozycjami (karty po kolei) ma postój na każdej.
+- W bloku „Użycie:” pokaż wysoką sekcję z przypiętym środkiem (`position: sticky` inline w przykładzie).
+
+### WebGL
+
+- Jeden kontekst na komponent. Przeglądarka utrzymuje naraz około 16, więc efekt nakładany na wiele elementów
+  (karty, kafle) rysuj jednym płótnem albo opisz w komentarzu, że wdrażający ma tworzyć i niszczyć instancje
+  przy ekranie.
+- Nie wczytuj tekstur z plików przez WebGL, jeśli da się tego uniknąć: ze strony otwartej z dysku (`file://`)
+  kończy się to błędem bezpieczeństwa. Treść użytkownika (obrazki, tekst) najlepiej zostawić w DOM
+  i pozycjonować tą samą macierzą co scenę. Gdy tekstura jest konieczna, przyjmij też `ImageBitmap`, płótno albo data URI.
+- Gdy WebGL jest niedostępny, komponent pokazuje statyczny, czytelny układ.
+
+## Zasady dla `<slug>.demo.html`
+
+- Kompletny dokument HTML, ładuje komponent przez `<script src="<slug>.js"></script>` (ścieżka względna).
+- Pokaz będzie osadzony w `<iframe>` o proporcjach 16:10. Musi dobrze wyglądać przy 560×350 ORAZ 1100×690:
+  `html,body{margin:0;height:100%;overflow:hidden}`, scena wypełnia całe okno, rozmiary w `vw`/`vh`/`clamp()`.
+- Wspólny wygląd pokazów biblioteki („papier i tusz”), dzięki któremu raport jest spójny:
+  tło `#FAF8F4` z kratką 32 px (`linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px)` w obu kierunkach),
+  tusz `#141414`, jedyny akcent pomarańcz `#E8590C`, szarość `#6E6A61`, linie `#E5E1D8`, karty białe z promieniem 14 px.
+  Nagłówki: Archivo Black wersalikami. Tekst: Inter. Odręczna podpowiedź: Caveat 700 w pomarańczu
+  (np. „← rusz kursorem”, „kliknij”). Fonty z Google Fonts:
+  `https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap`
+- Efekt świetlny (szkło, poświata, cząsteczki) pokazujesz na ciemnej karcie `#141414` leżącej na papierze.
+  Tło całej strony pokazu zostaje jasne.
+- Treść po polsku, krótka, wymyślona na potrzeby pokazu (to wypełniacz, nie treść oryginału).
+  Jedna odręczna podpowiedź mówi, co zrobić (ruszyć myszą, kliknąć, przewinąć).
+- Obrazy do pokazu generujesz proceduralnie w samym demo (canvas albo SVG): „plakaty” w palecie pokazu z wielkimi
+  cyframi lub słowami, rastrem z kropek, kratką. Sam komponent ma przyjmować obrazy użytkownika.
+- Demo startuje samo i od razu coś pokazuje, a potem reaguje na użytkownika.
+- Demo nie przechwytuje kółka myszy, dopóki użytkownik w nie nie kliknie (raport musi dać się przewijać).
+  Animację zależną od przewijania pokaż pętlą automatyczną, suwakiem albo przeciąganiem.
+
+## Testowanie (obowiązkowe)
+
+Skrypt zapisujesz do pliku i uruchamiasz:
+`dev-browser --headless --browser <UNIKALNA-NAZWA> --timeout 60 run /pelna/sciezka/t.js`
+
+```js
+const page = await browser.getPage("t");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await page.setViewport({ width: 1100, height: 690, deviceScaleFactor: 1 });
+const errs = [];
+page.on("pageerror", (e) => errs.push(String(e)));
+page.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+await page.goto("file:///…/komponenty/<slug>.demo.html", { waitUntil: "load" });
+await sleep(1200);
+await page.mouse.move(300, 200, { steps: 10 });
+await page.screenshot({ path: "/…/s1.png" });
+console.log(JSON.stringify({ errs }));
+```
+
+- Zrzuty zawsze całego okna (bez `clip`), oglądasz je jako obrazy. Kółko: `await page.mouse.wheel({ deltaY: 120 });`.
+- Sprawdzasz oba rozmiary okna (1100×690 i 560×350), brak błędów w konsoli, stan spoczynku i stan w ruchu
+  (kilka zrzutów w trakcie animacji), `node --check` na pliku, a wynik zestawiasz z klatkami oryginału.
+- Komponent przewijany sprawdź dodatkowo na pełnoekranowej stronie próbnej z prawdziwym przewijaniem
+  (zapisanej w ROBOCZY): seria zrzutów co kilka procent trasy obok klatek oryginału.
+- Zrzut pokazuje pojedynczą chwilę. Płynności ruchu z niego nie ocenisz, więc zmierz czas klatki
+  (`performance.now()` w pętli) i napisz wprost, czego nie widziałeś.
+- Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie wyłącznie według swojego bloku
+  „Użycie” (bez podglądania pokazu). Jeśli to nie wystarcza, popraw blok albo komentarz.
+- Poprawiasz w pętli, aż uczciwie dasz co najmniej 8/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
+  napisz, co blokuje, zamiast zawyżać ocenę.
+- Na koniec `dev-browser stop <UNIKALNA-NAZWA>`.
+
+## Co zwracasz na koniec
+
+Zwięzła lista, dla każdego komponentu: numer animacji, slug, nazwa funkcji globalnej, użycie w 3 do 6 liniach,
+opcje z wartościami domyślnymi, ocena 1 do 10 zgodności z oryginałem z jednym zdaniem o różnicy,
+oraz to, co nie działa albo czego nie sprawdziłeś.

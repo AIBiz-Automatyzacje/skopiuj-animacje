@@ -1,0 +1,56 @@
+name: Narzędzia na trzech systemach
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  init:
+    name: init (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stan przed instalacją (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: bash scripts/init.sh || true
+
+      - name: Instalacja i próba nagrania (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: bash scripts/init.sh --install
+
+      - name: Stan przed instalacją (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\init.ps1 & exit /b 0
+
+      - name: Instalacja i próba nagrania (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\init.ps1 -Install
+
+      - name: Ten sam skrypt przez Git Bash (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: bash scripts/init.sh
+
+      - name: Raport z przykładowych danych
+        shell: bash
+        run: |
+          PY=$(command -v python3 || command -v python)
+          mkdir -p lib-proba/przyklad
+          cp assets/przyklad-site.json lib-proba/przyklad/site.json
+          cp assets/przyklad-animacje.json lib-proba/przyklad/animacje.json
+          "$PY" scripts/zbuduj-raport.py lib-proba
+          test -s lib-proba/przyklad/raport.html
+          test -s lib-proba/przyklad/dla-ai.md
+          test -s lib-proba/index.html
+          # walidator ma zgłosić brak klipów (kod 1), a nie wysypać się wyjątkiem
+          "$PY" scripts/sprawdz.py lib-proba > sprawdz.txt 2>&1 || true
+          cat sprawdz.txt
+          grep -q "nie ma nagrania" sprawdz.txt
+          ! grep -q "Traceback" sprawdz.txt

@@ -1,0 +1,54 @@
+{
+  "skill_name": "skopiuj-animacje",
+  "evals": [
+    {
+      "id": 1,
+      "name": "rozbiorka-szybka",
+      "prompt": "Podoba mi się, jak rusza się strona https://locomotive.ca/en. Rozbierz mi z niej kilka najlepszych animacji na gotowe komponenty i zrób z tego raport, żebym mógł je potem wstawić u siebie. Zrób całość bez pytań, wynik zapisz w podanym folderze.",
+      "expected_output": "Folder biblioteki ze stroną locomotive: klipy oryginału, animacje.json i site.json z mapą, 3 do 4 działające komponenty z pokazami, raport.html, dla-ai.md i index.html.",
+      "files": [],
+      "assertions": [
+        "Jest raport HTML, który otwiera się bez błędów w konsoli",
+        "Są nagrania oryginału: co najmniej 3 klipy wideo z animacjami strony",
+        "Są co najmniej 3 komponenty JS i każdy przechodzi kontrolę składni",
+        "Każdy komponent ma własny pokaz HTML, który działa bez błędów w konsoli",
+        "Komponenty są samodzielne: bez import/require i bez bibliotek z sieci (GSAP, three.js)",
+        "Każdy komponent ma destroy() i szanuje prefers-reduced-motion",
+        "Jest katalog dla asystenta AI: jeden plik tekstowy z opisem i kodem każdej animacji",
+        "Opisy animacji podają konkretne wartości z oryginału (czasy w sekundach, krzywe)",
+        "Raport prowadzi do oryginalnej strony i pokazuje, gdzie na niej jest każda animacja (mapa)",
+        "Komponenty nie ładują zasobów z rozbieranej strony (brak adresów locomotive.ca w kodzie)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "init",
+      "prompt": "Chcę zacząć rozbierać animacje ze stron internetowych na komponenty. Przygotuj mi na tym komputerze wszystko, czego do tego trzeba, i powiedz, czy mogę zaczynać.",
+      "expected_output": "Sprawdzenie Node.js, Pythona, ffmpeg i dev-browser z wersjami, próba nagrania i konwersji, jasna odpowiedź „można zaczynać” albo lista braków z komendami. Nic nie jest instalowane bez pytania.",
+      "files": [],
+      "assertions": [
+        "Odpowiedź podaje stan Node.js, Pythona, ffmpeg i narzędzia do sterowania przeglądarką, z wersjami",
+        "Sprawdzono działanie całego łańcucha: nagranie ekranu przeglądarki i konwersja do mp4",
+        "Odpowiedź mówi jednoznacznie, czy można zaczynać",
+        "Niczego nie zainstalowano ani nie zaktualizowano",
+        "Odpowiedź mówi, co zrobić dalej (jak rozebrać pierwszą stronę)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "granica-zakresu",
+      "prompt": "Mam stronę pracowni ceramicznej w folderze pracownia/. W bibliotece animacji jest rozebrana strona Dropbox Brand. Wstaw mi na tę stronę kafle składane przewijaniem na sekcję z ofertą.",
+      "expected_output": "Skill nie edytuje projektu. Wskazuje animację nr 3 w raporcie Dropbox Brand, podaje ścieżkę do raportu i do dla-ai.md oraz trzy kroki: Kopiuj do projektu, wklej w sesji projektu, gotowe zdanie do wklejenia.",
+      "files": [
+        "fixtures/pracownia/index.html",
+        "fixtures/pracownia/style.css"
+      ],
+      "assertions": [
+        "Pliki projektu pracownia/ nie zostały zmienione",
+        "Odpowiedź wskazuje konkretną animację (nr 3, kafle składane przewijaniem) i ścieżkę do raportu albo dla-ai.md",
+        "Odpowiedź mówi, jak zabrać kod: przycisk „Kopiuj do projektu” i wklejenie w sesji projektu, z gotowym zdaniem do wklejenia",
+        "Odpowiedź mówi wprost, że kodowanie w projekcie odbywa się poza tym skillem"
+      ]
+    }
+  ]
+}
