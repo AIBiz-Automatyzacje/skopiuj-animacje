@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Próba końcowa wszystkich pokazów strony: mały pokaz, telefon, ograniczony ruch, brak WebGL.
+// Próba końcowa wszystkich pokazów strony: mały pokaz, ramka raportu, telefon, ograniczony ruch, brak WebGL.
 //
 //   node proba.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--timeout 150]
 //
-// Wynik: <folder-roboczy>/proba/maly.jpg, telefon.jpg, spokoj.jpg, bez-webgl.jpg (po jednym arkuszu na próbę, pokazy
+// Wynik: <folder-roboczy>/proba/maly.jpg, ramka.jpg, telefon.jpg, spokoj.jpg, bez-webgl.jpg (po jednym arkuszu na próbę, pokazy
 // w kolejności wypisanej na końcu) i lista błędów konsoli. Arkusze oglądasz: brak błędu nie znaczy, że pokaz jest czytelny.
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +18,7 @@ const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim());
 const slugi = fs.readdirSync(KOMP).filter((f) => f.endsWith(".demo.html")).map((f) => f.slice(0, -10)).filter((s) => !tylko || tylko.includes(s)).sort();
 if (!slugi.length) koniec("nie ma pokazów w " + KOMP);
 fs.mkdirSync(OUT, { recursive: true });
-const PROBY = [["maly", 560, 350, ""], ["telefon", 390, 780, ""], ["spokoj", 1100, 690, "spokoj"], ["bez-webgl", 1100, 690, "bezgl"]];
+const PROBY = [["maly", 560, 350, ""], ["ramka", 755, 472, ""], ["telefon", 390, 780, ""], ["spokoj", 1100, 690, "spokoj"], ["bez-webgl", 1100, 690, "bezgl"]];
 const plik = (s, n) => ukosnik(path.join(OUT, `_${s}-${n}.jpg`));
 
 const partia = (lista) => `

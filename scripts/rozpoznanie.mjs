@@ -8,7 +8,8 @@
 //   ROZPOZNANIE.md   podsumowanie, czytasz je pierwsze
 //   plansza.jpg      ekran wejścia i klatki przewijania obok siebie (kolejność w ROZPOZNANIE.md)
 //   klatki/          te same zrzuty w pełnym rozmiarze
-//   skrypty/, style/ pobrane pliki js i css strony (mapy źródeł tylko wskazane w podsumowaniu), style/_w-dokumencie.css: bloki <style>
+//   skrypty/, style/ pobrane pliki js i css strony (mapy źródeł tylko wskazane w podsumowaniu), style/_w-dokumencie.css: bloki <style>,
+//                    skrypty/_w-dokumencie.js: skrypty wpisane w dokument, pocięte na linie po „;”
 //   strona.html      dokument po załadowaniu
 //   dane.json        komplet danych, shadery.glsl.txt, kamera.json (gdy strona ma WebGL), shadery.wgsl.txt (WebGPU)
 //
@@ -93,7 +94,7 @@ try {
       przypiete: [...document.querySelectorAll("body *")].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && widac(e)).slice(0, 25).map((e) => ({ pozycja: getComputedStyle(e).position, ...el(e) })),
     };
   });
-  const dok = await page.evaluate(() => ({ html: document.documentElement.outerHTML.slice(0, 3e6), css: [...document.querySelectorAll("style")].map((s) => s.textContent).filter(Boolean).join("\\n/* ---- kolejny <style> ---- */\\n").slice(0, 3e6) }));
+  const dok = await page.evaluate(() => ({ html: document.documentElement.outerHTML.slice(0, 3e6), css: [...document.querySelectorAll("style")].map((s) => s.textContent).filter(Boolean).join("\\n/* ---- kolejny <style> ---- */\\n").slice(0, 3e6), js: [...document.querySelectorAll("script:not([src])")].filter((s) => !s.type || /javascript|module/i.test(s.type)).map((s) => s.textContent.trim()).filter(Boolean) }));
   await saveFile(${JSON.stringify(przedrostek + "dok.json")}, JSON.stringify(dok));
   // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
   await page.mouse.move(720, 450);
@@ -169,6 +170,12 @@ if (fs.existsSync(dokPlik)) {
   const d = JSON.parse(fs.readFileSync(dokPlik, "utf8"));
   fs.writeFileSync(path.join(OUT, "strona.html"), d.html);
   if (d.css) fs.writeFileSync(path.join(OUT, "style", "_w-dokumencie.css"), d.css);
+  if (d.js && d.js.length) {
+    const caly = d.js.join("\n"), tnij = (s) => s.split("\n").map((l) => (l.length > 400 ? l.replace(/;(?=\S)/g, ";\n") : l)).join("\n"); // do czytania, nie do uruchamiania
+    fs.writeFileSync(path.join(OUT, "skrypty", "_w-dokumencie.js"), d.js.map((s, i) => `// ################ SKRYPT ${i} w dokumencie ################\n${tnij(s)}`).join("\n") + "\n");
+    D.pliki.push({ typ: "script", url: `(w dokumencie, bloków: ${d.js.length})`, kb: +(caly.length / 1024).toFixed(1), plik: "skrypty/_w-dokumencie.js" });
+    for (const [n, re] of SLADY) if (re.test(caly)) (slady[n] = slady[n] || []).push("_w-dokumencie.js");
+  }
   fs.rmSync(dokPlik);
 }
 const progi = {};

@@ -137,10 +137,14 @@ powtarzasz. Po etapie 1 sprawdź tylko, że każdy proponowany slug trafił do k
 komponent, którego nikt nie zbuduje, a bywa nim właśnie najważniejsza animacja.
 
 Przy stronie z wieloma scenami 3D partię B dziel na dwóch subagentów (razem trzech w etapie 3): jeden autor
-jedenastu scen WebGL wyznaczał u nas czas całej rozbiórki.
+jedenastu scen WebGL wyznaczał u nas czas całej rozbiórki. Partię A powyżej ok. 10 komponentów też dziel na dwie osoby:
+jednemu autorowi czternastu zabrakło kontekstu w środku poprawek. Zanim przejmiesz jego pliki, sprawdź, czy na pewno stoi.
+Gdy strona nie ma płócien, partia B to sceny z przewijania i bryły w CSS.
 
 **Wspólne rzeczy powstają raz, przed podziałem.** Gdy pokazy kilku partii dzielą scenę (niebo, woda, meble) albo bohatera,
-zrób je sam przed startem autorów i połóż w `ROBOCZY/wspolne/` razem z krótką notatką: paleta, kreska, bohater. Bez tego dwóch
+zrób je sam przed startem autorów i połóż w `ROBOCZY/wspolne/` razem z krótką notatką: paleta, kreska, bohater, znak marki, pas z suwakiem (patrz „Zasady dla demo” w `komponenty.md`)
+i lista haseł, liczb oraz układów oryginału, których nie wolno powtórzyć ani przetłumaczyć. Bohatera ze zdjęć albo modelu 3D
+najlepiej wyrenderować raz (np. Blenderem, jeśli jest) i wbudować w pokazy jako data URI, do ok. 700 KB na pokaz. Bez tego dwóch
 autorów maluje to samo niebo i wychodzi różnie. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
 i tuszu”.
 
@@ -228,7 +232,7 @@ Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpis
 - `scripts/rozpoznanie.mjs`: jedno uruchomienie na start (wejście, biblioteki, skrypty, style, płótna, shadery, klatki).
 - `scripts/nagraj.mjs`: nagranie scenariusza z kolejką, zamianą na mp4 i oceną płynności.
 - `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu, z `--pelne` sam pokaz w oknie 1440×900.
-- `scripts/proba.mjs`: próba końcowa pokazów (mały, telefon, ograniczony ruch, brak WebGL) na czterech arkuszach.
+- `scripts/proba.mjs`: próba końcowa pokazów (mały, ramka raportu, telefon, ograniczony ruch, brak WebGL) na pięciu arkuszach.
 - `scripts/hook.js`: przechwytywanie shaderów (WebGL i WebGPU), uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
 - `scripts/wspolne.mjs`: kolejka nagrań, ffmpeg i uruchamianie przeglądarki dla powyższych.
 - `scripts/scenariusz-wzor.js`: wzór scenariusza nagrywającego (wejście, mysz, przewijanie, animacje CSS).

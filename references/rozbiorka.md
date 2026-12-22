@@ -96,9 +96,11 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 4. **Kod.** Zrzuć `window.__cap` ze wszystkich podstron, przypisz programom role (po nazwach uniformów i po tym,
    gdzie rysują), wypisz wartości parametrów. Dla HTML/CSS: czasy, krzywe, reguły.
    Na stronie bez WebGL (albo z ruchem sterowanym skryptem) poszukaj logiki animacji w skryptach i stylach
-   pobranych przez rozpoznanie (`ROBOCZY/rozpoznanie/skrypty/`, `style/`). Zminifikowany plik potnij na linie po `;` i `class `: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
+   pobranych przez rozpoznanie (`ROBOCZY/rozpoznanie/skrypty/`, `style/`; skrypty wpisane w HTML są w `skrypty/_w-dokumencie.js`).
+   Gdy strona ma ScrollTrigger, `ScrollTrigger.getAll()` po przejechaniu strony daje początek i koniec każdej sceny w px. Zminifikowany plik potnij na linie po `;` i `class `: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
    wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
-   bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Samego kodu nie przepisujesz,
+   bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Wartości z kodu potwierdź na klatkach, bo
+   biblioteka potrafi zmienić efekt (GSAP zaokrąglał rysowanie ścieżki i skakała). Samego kodu nie przepisujesz,
    komponent powstaje od zera.
 5. **Klipy.** Jeden na animację, numer w nazwie zgodny ze spisem.
 6. **Spis, opis strony, mapa.** Zapisz `animacje.json` i `site.json`, wytnij klatki mapy.

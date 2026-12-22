@@ -55,6 +55,9 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
 - Nie przechwytuje kółka myszy i sam niczego nie dosuwa. Strona z komponentem przewija się normalnie.
 - Gdy HTML nie spełnia wymagań (brak elementów z wymaganym atrybutem, za mało pozycji), komponent pisze
   jedno zrozumiałe `console.warn` zamiast milczeć. Wdrażający inaczej nie wie, czemu nic się nie dzieje.
+- Elementy pomocnicze twórz pod własną nazwą znacznika (`abc-ink`), nie jako `span` ani `div`: reguły strony w rodzaju
+  `h2 span:nth-of-type(2)` rozbijają układ. Wartość, którą sam ustawiasz, trzymaj w zmiennej: `getComputedStyle` przy
+  `transition: all` na stronie oddaje wartość z początku przejścia.
 - Nazwy w kodzie po angielsku, komentarze po polsku, bez półpauz i myślników jako przerywników zdań.
 
 ### Style, które nie psują strony
@@ -105,7 +108,11 @@ w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia 
   `html,body{margin:0;height:100%;overflow:hidden}`, scena wypełnia całe okno, rozmiary w `vw`/`vh`/`clamp()`.
 - Scena żyje do końca trasy: ostatnia trzecia przewijania nie może być pusta ani nieruchoma, a miejsca docelowe cząstek omijają
   przedmiot i tekst. Liczbę, wielkość i kontrast elementów mierzysz na klatce oryginału, nie na oko.
-- Suwak i podpowiedź leżą poza trasą bohatera i mają podkład, gdy tło jest pstre.
+- Suwak ma osobny pas u dołu w kolorze strony, a scena kończy się nad nim i liczy niższe okno. Suwak położony na scenie zasłaniał
+  tekst w kilkunastu pokazach i był głównym powodem poprawek. Podpowiedź bez suwaka leży poza trasą bohatera.
+- Suwak na zerze pokazuje stan przed ruchem, a ruch zajmuje większość jego drogi. Pierwsza połowa suwaka, która nic nie zmienia,
+  albo efekt gotowy już na starcie wygląda jak usterka.
+- Wielkie napisy z ciasną interlinią: od drugiej linii w dół słowa bez kresek i kropek nad literami, ogonki tylko w ostatniej linii.
 - Wspólny wygląd pokazów biblioteki („papier i tusz”), dzięki któremu raport jest spójny:
   tło `#FAF8F4` z kratką 32 px (`linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px)` w obu kierunkach),
   tusz `#141414`, jedyny akcent pomarańcz `#E8590C`, szarość `#6E6A61`, linie `#E5E1D8`, karty białe z promieniem 14 px.
@@ -151,7 +158,7 @@ console.log(JSON.stringify({ errs }));
 ```
 
 - Zrzuty zawsze całego okna (bez `clip`), oglądasz je jako obrazy. Kółko: `await page.mouse.wheel({ deltaY: 120 });`.
-- Sprawdzasz oba rozmiary okna (1100×690 i 560×350), brak błędów w konsoli, stan spoczynku i stan w ruchu
+- Sprawdzasz trzy rozmiary okna (1100×690, 755×472 jak ramka w raporcie i 560×350), brak błędów w konsoli, stan spoczynku i stan w ruchu
   (kilka zrzutów w trakcie animacji), `node --check` na pliku, a wynik zestawiasz z klatkami oryginału.
 - Komponent przewijany sprawdź dodatkowo na pełnoekranowej stronie próbnej z prawdziwym przewijaniem
   (zapisanej w ROBOCZY): seria zrzutów co kilka procent trasy obok klatek oryginału.
