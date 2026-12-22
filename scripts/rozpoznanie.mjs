@@ -8,8 +8,9 @@
 //   ROZPOZNANIE.md   podsumowanie, czytasz je pierwsze
 //   plansza.jpg      ekran wejścia i klatki przewijania obok siebie (kolejność w ROZPOZNANIE.md)
 //   klatki/          te same zrzuty w pełnym rozmiarze
-//   skrypty/, style/ pobrane pliki js i css strony (mapy źródeł tylko wskazane w podsumowaniu)
-//   dane.json        komplet danych, shadery.glsl.txt, kamera.json (gdy strona ma WebGL)
+//   skrypty/, style/ pobrane pliki js i css strony (mapy źródeł tylko wskazane w podsumowaniu), style/_w-dokumencie.css: bloki <style>
+//   strona.html      dokument po załadowaniu
+//   dane.json        komplet danych, shadery.glsl.txt, kamera.json (gdy strona ma WebGL), shadery.wgsl.txt (WebGPU)
 //
 // --wejscie: ciało funkcji async z `page`, uruchamiane po załadowaniu, dla stron, które wpuszczają po geście,
 //            np. „await kolo(page);” albo „await klik(page, "^enter$"); await sleep(3000);”. Rzeczy z hook.js są dostępne.
@@ -92,6 +93,8 @@ try {
       przypiete: [...document.querySelectorAll("body *")].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && widac(e)).slice(0, 25).map((e) => ({ pozycja: getComputedStyle(e).position, ...el(e) })),
     };
   });
+  const dok = await page.evaluate(() => ({ html: document.documentElement.outerHTML.slice(0, 3e6), css: [...document.querySelectorAll("style")].map((s) => s.textContent).filter(Boolean).join("\\n/* ---- kolejny <style> ---- */\\n").slice(0, 3e6) }));
+  await saveFile(${JSON.stringify(przedrostek + "dok.json")}, JSON.stringify(dok));
   // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
   await page.mouse.move(720, 450);
   const y0 = await page.evaluate(() => window.scrollY);
@@ -160,8 +163,24 @@ for (const p of D.pliki) {
 }
 D.slady = slady;
 
+// ---------- dokument, style w <style> i progi szerokości ----------
+const dokPlik = path.join(TMP, przedrostek + "dok.json");
+if (fs.existsSync(dokPlik)) {
+  const d = JSON.parse(fs.readFileSync(dokPlik, "utf8"));
+  fs.writeFileSync(path.join(OUT, "strona.html"), d.html);
+  if (d.css) fs.writeFileSync(path.join(OUT, "style", "_w-dokumencie.css"), d.css);
+  fs.rmSync(dokPlik);
+}
+const progi = {};
+for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.readFileSync(path.join(OUT, "style", n), "utf8").matchAll(/@media[^{]*?(?:max-width\s*:|width\s*<=?)\s*([\d.]+)(px|r?em)/g)) {
+  const px = Math.round(Number(x[1]) * (x[2] === "px" ? 1 : 16));
+  if (px >= 320 && px <= 1100) progi[px] = (progi[px] || 0) + 1;
+}
+
 // ---------- shadery i trasa kamery ----------
 const cap = D.cap;
+const gpu = (cap && cap.gpu) || { moduly: [], potoki: [] };
+if (gpu.moduly.length) fs.writeFileSync(path.join(OUT, "shadery.wgsl.txt"), gpu.moduly.map((g, i) => `// ################ MODUŁ ${i}: do opisania${g.nazwa ? ` („${g.nazwa}”)` : ""} ################\n${g.kod}`).join("\n") + "\n");
 if (cap && cap.programs.length) {
   const L = [];
   cap.programs.forEach((p, i) => {
@@ -172,7 +191,7 @@ if (cap && cap.programs.length) {
   fs.writeFileSync(path.join(OUT, "shadery.glsl.txt"), L.join("\n") + "\n");
   if (Object.keys(cap.kamera).length) fs.writeFileSync(path.join(OUT, "kamera.json"), JSON.stringify(cap.kamera));
 }
-fs.writeFileSync(path.join(OUT, "dane.json"), JSON.stringify({ ...D, cap: cap && { ...cap, shaders: cap.shaders.length, kamera: undefined } }, null, 1));
+fs.writeFileSync(path.join(OUT, "dane.json"), JSON.stringify({ ...D, cap: cap && { ...cap, shaders: cap.shaders.length, kamera: undefined, gpu: { moduly: gpu.moduly.length, potoki: gpu.potoki } } }, null, 1));
 
 const kol = 6, wier = Math.max(1, Math.ceil(D.klatki.length / kol));
 if (D.klatki.length) {
@@ -184,13 +203,15 @@ const s = D.strona || {}, bib = Object.entries(s.biblioteki || {}).filter(([, v]
 const m = [`# Rozpoznanie: ${D.adres}`, "", `Status ${D.status}, tytuł „${s.tytul || "?"}”. ${s.opis || ""}`, "",
   `- **Wejście:** baner: ${D.baner || "nie znaleziono"}, bramka: ${D.bramka || "nie znaleziono"}. Obejrzyj pierwsze klatki: jeśli strona dalej czeka na gest, powtórz z --wejscie.`,
   `- **Przewijanie:** ${D.przewijanie || "?"}, wysokość ${s.wysokosc} px${D.wysokoscPo && D.wysokoscPo !== s.wysokosc ? `, po przewinięciu ${D.wysokoscPo} px` : ""}, overflow ${s.overflow}.`,
+  `- **Progi wąskiego okna w stylach:** ${Object.entries(progi).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} px (${v})`).join(", ") || "brak"}. Poniżej progu strona bywa zupełnie inna (menu na telefon): obejrzyj ją też w oknie 390 × 844.`,
   `- **Rytm strony:** ${D.rytm || "?"} klatek na sekundę.`,
   `- **Biblioteki widoczne na stronie:** ${bib.map(([k, v]) => k + (v === true ? "" : " " + v)).join(", ") || "żadna"}.`,
   `- **Ślady w skryptach** (nazwa w kodzie nie dowodzi użycia): ${Object.entries(slady).map(([k, v]) => `${k} (${v.slice(0, 2).join(", ")}${v.length > 2 ? ` i ${v.length - 2} innych` : ""})`).join(", ") || "brak"}.`,
   `- **Mapy źródeł:** ${D.pliki.filter((p) => p.mapaZrodel).slice(0, 6).map((p) => `${p.plik} → ${p.mapaZrodel}`).join(", ") || "brak wskazań"}.`, "",
-  "## Płótna i WebGL", ""];
+  "## Płótna, WebGL i WebGPU", ""];
 if (cap) {
   m.push(`${cap.plotna.length} płócien (w zwykłym DOM widać ${s.dom ? s.dom.canvas : "?"}), ${cap.programs.length} programów, ${cap.shaders.length} shaderów, workerów: ${cap.workery.length}, shadow DOM: ${cap.shadow}.`);
+  if (gpu.moduly.length) m.push(`WebGPU: ${gpu.moduly.length} modułów WGSL (kod w shadery.wgsl.txt), potoki: ${gpu.potoki.filter((p) => p.typ === "rysowanie").length} rysowania, ${gpu.potoki.filter((p) => p.typ !== "rysowanie").length} obliczeń.`);
   for (const p of cap.plotna.slice(0, 12)) m.push(`- ${p.typ}, ${p.w}×${p.h}, ${p.naStronie ? "na stronie" : "poza stroną"}${p.shadowDom ? ", w shadow DOM" : ""}, wątek: ${p.watek}${p.klasa ? `, „${p.klasa}”` : ""}`);
   if (cap.plotna.some((p) => p.watek === "worker")) m.push("- Uwaga: płótno rysuje worker, jego shaderów nie widać. Szukaj ich w skryptach.");
   const top = cap.programs.map((p, i) => ({ i, d: p.draws })).sort((a, b) => b.d - a.d).slice(0, 15).filter((p) => p.d);
@@ -207,4 +228,4 @@ m.push("", `## Klatki na planszy (${kol} w wierszu)`, "", ...D.klatki.map((k, i)
 if (/^prawdziwe/.test(D.przewijanie || "") && D.koniecY < (D.wysokoscPo || 0) - 1800) m.push("", `**Uwaga: klatki nie dojechały do końca strony** (y=${D.koniecY} z ${D.wysokoscPo}). Resztę obejrzyj osobno albo zwiększ --klatek.`);
 if (D.bledy.length) m.push("", "## Błędy", "", ...D.bledy.map((b) => "- " + b));
 fs.writeFileSync(path.join(OUT, "ROZPOZNANIE.md"), m.join("\n") + "\n");
-console.log(`Gotowe: ${ukosnik(path.join(OUT, "ROZPOZNANIE.md"))} (klatek ${D.klatki.length}, skryptów i stylów ${D.pliki.length}, programów WebGL ${cap ? cap.programs.length : 0}${D.bledy.length ? ", błędów " + D.bledy.length : ""})`);
+console.log(`Gotowe: ${ukosnik(path.join(OUT, "ROZPOZNANIE.md"))} (klatek ${D.klatki.length}, skryptów i stylów ${D.pliki.length}, programów WebGL ${cap ? cap.programs.length : 0}, modułów WebGPU ${gpu.moduly.length}${D.bledy.length ? ", błędów " + D.bledy.length : ""})`);

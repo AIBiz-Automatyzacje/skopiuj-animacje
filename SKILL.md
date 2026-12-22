@@ -118,10 +118,11 @@ dopiero potem zapisuj nowe pliki.
 4. **Porównanie z oryginałem**, obowiązkowe:
    `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (z `--ruch`, gdy pokazy czekają na gest).
    Obejrzyj każdą planszę sam, także gdy komponenty budowali subagenci: autor widzi, co chciał zrobić, a nie co wyszło.
-   Każdemu komponentowi dajesz własną ocenę od 1 do 10 za wygląd i mechanizm. Poniżej 8 wraca do poprawki z opisem
-   konkretnej różnicy. Plansza jest mała, więc komponenty wyróżnione i wszystkie na WebGL obejrzyj też na zrzucie w pełnym
-   oknie. Sprawdź, czy w pokazach nie ma logo, nadruków ani nazw podobnych do oryginału. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
-   Potem `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
+   Każdemu komponentowi dajesz własną ocenę od 1 do 10 za wygląd i mechanizm. Poniżej 8,5 wraca do poprawki z opisem
+   konkretnej różnicy. Plansza jest mała, więc komponenty wyróżnione i wszystkie na WebGL obejrzyj też w pełnym oknie:
+   to samo polecenie z `--pelne`. Sprawdź, czy w pokazach nie ma logo, nadruków ani nazw podobnych do oryginału. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
+   Na koniec `node SKILL/scripts/proba.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (mały pokaz, telefon, ograniczony ruch,
+   brak WebGL) i `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
 5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
 6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), jeden duży
    przykład, spis. Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
@@ -138,9 +139,15 @@ komponent, którego nikt nie zbuduje, a bywa nim właśnie najważniejsza animac
 Przy stronie z wieloma scenami 3D partię B dziel na dwóch subagentów (razem trzech w etapie 3): jeden autor
 jedenastu scen WebGL wyznaczał u nas czas całej rozbiórki.
 
+**Wspólne rzeczy powstają raz, przed podziałem.** Gdy pokazy kilku partii dzielą scenę (niebo, woda, meble) albo bohatera,
+zrób je sam przed startem autorów i połóż w `ROBOCZY/wspolne/` razem z krótką notatką: paleta, kreska, bohater. Bez tego dwóch
+autorów maluje to samo niebo i wychodzi różnie. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
+i tuszu”.
+
 W instrukcji dla każdego subagenta zapisz: niczego nie kasuj w trakcie pracy. Polecenie z `rm`, zwłaszcza razem z długim
 blokiem `<<`, wywołuje pytanie o zgodę i zatrzymuje całą sesję w tle. Pliki robocze nadpisujesz (`ffmpeg -y`), a skrypty
-zapisujesz narzędziem do zapisu plików i uruchamiasz osobnym krótkim poleceniem.
+zapisujesz narzędziem do zapisu plików i uruchamiasz osobnym krótkim poleceniem. Bez zmiennych i skrótów powłoki w poleceniach
+(`$SK`, `${(f)L}`), z pełnymi ścieżkami: to samo pytanie wywołuje polecenie, którego zabezpieczenie nie umie odczytać.
 
 Etap 4 zostaje w głównej rozmowie: to Ty oglądasz plansze i odsyłasz komponenty do poprawki (temu samemu
 subagentowi, bo zna już oryginał).
@@ -220,8 +227,9 @@ Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpis
 - `scripts/init.sh`, `scripts/init.ps1`: sprawdzenie i instalacja narzędzi (macOS i Linux, Windows).
 - `scripts/rozpoznanie.mjs`: jedno uruchomienie na start (wejście, biblioteki, skrypty, style, płótna, shadery, klatki).
 - `scripts/nagraj.mjs`: nagranie scenariusza z kolejką, zamianą na mp4 i oceną płynności.
-- `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu.
-- `scripts/hook.js`: przechwytywanie shaderów, uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
+- `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu, z `--pelne` sam pokaz w oknie 1440×900.
+- `scripts/proba.mjs`: próba końcowa pokazów (mały, telefon, ograniczony ruch, brak WebGL) na czterech arkuszach.
+- `scripts/hook.js`: przechwytywanie shaderów (WebGL i WebGPU), uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
 - `scripts/wspolne.mjs`: kolejka nagrań, ffmpeg i uruchamianie przeglądarki dla powyższych.
 - `scripts/scenariusz-wzor.js`: wzór scenariusza nagrywającego (wejście, mysz, przewijanie, animacje CSS).
 - `scripts/przeglad-demo.js`: zrzut każdego pokazu i lista błędów konsoli.

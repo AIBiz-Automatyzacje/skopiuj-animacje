@@ -47,6 +47,7 @@ const nagranie = (() => {
     async start(page) {
       if (rec) return;
       strona = page;
+      await page.bringToFront(); // karta w tle ma wstrzymane klatki i film zaczyna się od loadera
       rec = await page.screencast({ path: ${JSON.stringify(ukosnik(webm))} });
       S.od = Date.now();
       limit = setTimeout(() => { S.uciete = true; this.stop().catch(() => {}); }, 75000);

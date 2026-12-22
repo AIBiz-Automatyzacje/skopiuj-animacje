@@ -49,6 +49,9 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
   nic się nie dzieje.
 - Kolory, kroje i treść bierze z elementu i CSS użytkownika albo z opcji. Żadnych zaszytych cudzych tekstów,
   obrazów ani nazw krojów.
+- Element użytkownika animujesz przez `element.animate()`, nie przez `transition` w stylach: własny `transition` wdrażającego
+  (np. najazd na linki) po cichu wyłącza taki ruch. Skalę dawaj w tym samym `transform` co przesunięcie, bo osobna właściwość
+  `scale` działa wcześniej i element ucieka w bok.
 - Nie przechwytuje kółka myszy i sam niczego nie dosuwa. Strona z komponentem przewija się normalnie.
 - Gdy HTML nie spełnia wymagań (brak elementów z wymaganym atrybutem, za mało pozycji), komponent pisze
   jedno zrozumiałe `console.warn` zamiast milczeć. Wdrażający inaczej nie wie, czemu nic się nie dzieje.
@@ -89,6 +92,10 @@ w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia 
 - Nie wczytuj tekstur z plików przez WebGL, jeśli da się tego uniknąć: ze strony otwartej z dysku (`file://`)
   kończy się to błędem bezpieczeństwa. Treść użytkownika (obrazki, tekst) najlepiej zostawić w DOM
   i pozycjonować tą samą macierzą co scenę. Gdy tekstura jest konieczna, przyjmij też `ImageBitmap`, płótno albo data URI.
+- Kontekst bywa odbierany (uśpienie, dużo kart): na `webglcontextlost` wywołaj `preventDefault()`, a na `webglcontextrestored`
+  zbuduj wszystko od nowa, łącznie z włączeniem rozszerzeń (`EXT_color_buffer_float`). Inaczej po powrocie obraz jest czarny.
+- Scena CSS 3D: elementy z dodatnim `translateZ()` Chrome przycina przy brzegach, a z ujemnym nie łapią kursora. Cofnij całą scenę
+  w głąb, a rodzicowi daj `pointer-events: none`.
 - Gdy WebGL jest niedostępny, komponent pokazuje statyczny, czytelny układ.
 
 ## Zasady dla `<slug>.demo.html`
@@ -96,6 +103,9 @@ w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia 
 - Kompletny dokument HTML, ładuje komponent przez `<script src="<slug>.js"></script>` (ścieżka względna).
 - Pokaz będzie osadzony w `<iframe>` o proporcjach 16:10. Musi dobrze wyglądać przy 560×350 ORAZ 1100×690:
   `html,body{margin:0;height:100%;overflow:hidden}`, scena wypełnia całe okno, rozmiary w `vw`/`vh`/`clamp()`.
+- Scena żyje do końca trasy: ostatnia trzecia przewijania nie może być pusta ani nieruchoma, a miejsca docelowe cząstek omijają
+  przedmiot i tekst. Liczbę, wielkość i kontrast elementów mierzysz na klatce oryginału, nie na oko.
+- Suwak i podpowiedź leżą poza trasą bohatera i mają podkład, gdy tło jest pstre.
 - Wspólny wygląd pokazów biblioteki („papier i tusz”), dzięki któremu raport jest spójny:
   tło `#FAF8F4` z kratką 32 px (`linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px)` w obu kierunkach),
   tusz `#141414`, jedyny akcent pomarańcz `#E8590C`, szarość `#6E6A61`, linie `#E5E1D8`, karty białe z promieniem 14 px.
@@ -105,7 +115,9 @@ w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia 
 - Efekt świetlny (szkło, poświata, cząsteczki) pokazujesz na ciemnej karcie `#141414` leżącej na papierze.
   Tło całej strony pokazu zostaje jasne.
 - Treść po polsku, krótka, wymyślona na potrzeby pokazu (to wypełniacz, nie treść oryginału).
-  Żadnych znaków, nadruków ani nazw podobnych do oryginału, także na rysowanych przedmiotach.
+  Żadnych znaków, nadruków ani nazw podobnych do oryginału, także na rysowanych przedmiotach. Tłumaczenie to za mało: inny temat,
+  inna budowa tekstu, inna kompozycja znaku. Słowa w pokazie nie są nazwami znanych firm (np. „ZOOM”) i dają się przeczytać
+  po efekcie: litery z ogonkiem i kreską giną w poszarpanym brzegu.
   Jedna odręczna podpowiedź mówi, co zrobić (ruszyć myszą, kliknąć, przewinąć).
 - Obrazy do pokazu generujesz proceduralnie w samym demo (canvas albo SVG): „plakaty” w palecie pokazu z wielkimi
   cyframi lub słowami, rastrem z kropek, kratką. Sam komponent ma przyjmować obrazy użytkownika.
@@ -154,7 +166,8 @@ console.log(JSON.stringify({ errs }));
   `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <UNIKALNA-NAZWA> --tylko <slug>`.
   Pokaz, który czeka na kliknięcie, przeciąganie albo kółko, dostaje kroki w `ROBOCZY/ruch-<partia>.json` (format na górze
   skryptu, opcja `--ruch`), tak żeby zrzuty pokazały ten sam moment animacji co klip. Oddaj ten plik prowadzącemu.
-- Poprawiasz w pętli, aż uczciwie dasz co najmniej 8/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
+- Obejrzyj swój pokaz także w pełnym oknie (`porownaj.mjs … --pelne`): na planszy nie widać wzoru, obwódek ani kroju.
+- Poprawiasz w pętli, aż uczciwie dasz co najmniej 8,5/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
   napisz, co blokuje, zamiast zawyżać ocenę. Te same plansze ogląda potem prowadzący i wystawia własną ocenę.
 - Na koniec `node SKILL/scripts/przegladarka.mjs stop <UNIKALNA-NAZWA>`.
 

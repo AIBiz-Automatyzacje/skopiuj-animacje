@@ -64,6 +64,10 @@ jobs:
           echo '[{"nr":1,"klip":"01-ciecz","komponent":"ciecz-na-tekscie"}]' > proba/lib/x/animacje.json
           node scripts/porownaj.mjs proba/lib x proba --browser ci-p || true
           test -s proba/porownanie/01-ciecz-na-tekscie.jpg
+          node scripts/porownaj.mjs proba/lib x proba --browser ci-p --pelne || true
+          test -s proba/pelne/ciecz-na-tekscie.jpg
+          node scripts/proba.mjs proba/lib x proba --browser ci-q || true
+          test -s proba/proba/bez-webgl.jpg
 
       - name: Raport z przykładowych danych
         shell: bash

@@ -9,7 +9,7 @@
 //   kolo(page, opcje) rysuje kursorem koło z wciśniętym przyciskiem (strony, które tak wpuszczają)
 const HOOK = () => {
   if (window.__cap) return;
-  const S = (window.__cap = { shaders: [], programs: [], uniforms: {}, kamera: {}, frames: 0, tex: {}, plotna: [], workery: [], shadow: 0 });
+  const S = (window.__cap = { shaders: [], programs: [], uniforms: {}, kamera: {}, frames: 0, tex: {}, plotna: [], workery: [], shadow: 0, gpu: { moduly: [], potoki: [] } });
   // Czas kolejnych klatek strony: nagraj.mjs ocenia na tej podstawie płynność nagrania.
   const R = (window.__rytm = { t: [] });
   const shaderIds = new WeakMap(), progIds = new WeakMap(), locInfo = new WeakMap();
@@ -146,6 +146,24 @@ const HOOK = () => {
       };
     }
   }
+  // WebGPU (np. three.js WebGPURenderer): kod WGSL i ustawienia potoków. Bez tego strona wygląda na „0 programów”.
+  if (window.GPUDevice) {
+    const G = S.gpu, D = GPUDevice.prototype, cs = D.createShaderModule;
+    D.createShaderModule = function (d) { if (G.moduly.length < 400) G.moduly.push({ nazwa: d.label || "", kod: String(d.code) }); return cs.call(this, d); };
+    for (const fn of ["createRenderPipeline", "createRenderPipelineAsync", "createComputePipeline", "createComputePipelineAsync"]) {
+      const o = D[fn];
+      if (!o) continue;
+      D[fn] = function (d) {
+        try { G.potoki.push({ typ: /Render/.test(fn) ? "rysowanie" : "obliczenia", nazwa: d.label || "", topologia: d.primitive && d.primitive.topology }); } catch { /* sam podgląd */ }
+        return o.call(this, d);
+      };
+    }
+  }
+  // Przeglądarka w tle blokuje schowek, więc przyciski „kopiuj” nie pokazywałyby stanu „skopiowano”.
+  if (window.Clipboard && Clipboard.prototype.writeText) {
+    const wt = Clipboard.prototype.writeText;
+    Clipboard.prototype.writeText = function (t) { return wt.call(this, t).catch(() => {}); };
+  }
   const raf = window.requestAnimationFrame;
   let last = 0;
   window.requestAnimationFrame = function (cb) {
@@ -162,8 +180,9 @@ const mark = (name) => marks.push({ name, t: +((Date.now() - T0) / 1000).toFixed
 const klik = async (page, wzor) => page.evaluate((s) => {
   const re = new RegExp(s, "i");
   const el = [...document.querySelectorAll("button,a,[role=button],input[type=button],input[type=submit],div,span,p")].find((e) => {
-    const t = (e.innerText || e.value || e.getAttribute("aria-label") || "").trim(), q = e.getBoundingClientRect();
-    return t.length < 40 && re.test(t) && q.width > 4 && q.height > 4 && q.bottom > 0 && q.top < innerHeight
+    // aria-label także wtedy, gdy przycisk ma w środku tekst albo rysunek (banery ciasteczek z samą ikoną)
+    const q = e.getBoundingClientRect();
+    return [e.innerText || e.value, e.getAttribute("aria-label")].some((x) => { const t = (x || "").trim(); return t && t.length < 40 && re.test(t); }) && q.width > 4 && q.height > 4 && q.bottom > 0 && q.top < innerHeight
       && (!e.children.length || /^(BUTTON|A)$/.test(e.tagName)) && getComputedStyle(e).visibility !== "hidden";
   });
   if (!el) return null;
@@ -172,7 +191,7 @@ const klik = async (page, wzor) => page.evaluate((s) => {
 }, wzor instanceof RegExp ? wzor.source : wzor).catch(() => null);
 const baner = async (page) => (await klik(page, "^(reject|decline|deny|refuse|only necessary|necessary only|refuser|odrzuć|ablehnen)( all| cookies| all cookies| wszystkie)?$"))
   || klik(page, "^(accept|allow|got it|ok|okay|i agree|agree|akceptuj|zgadzam się|accepter)( all| cookies| all cookies| wszystkie)?$");
-const bramka = async (page) => (await klik(page, "^(.*(without|no|off) (sound|audio|music).*|(sound|audio) off|mute)$"))
+const bramka = async (page) => (await klik(page, "^(.*(without|no|off) (sound|audio|music).*|(sound|audio) off)$"))
   || klik(page, "^(enter|start|begin|explore|discover|launch|let.?s go|continue)( (site|experience|the site|the experience))?$");
 const kolo = async (page, { x = 720, y = 450, r = 250, kroki = 40, razy = 1 } = {}) => {
   for (let p = 0; p < razy; p++) {

@@ -15,6 +15,7 @@ Oznaczenia: `SKILL` to folder tego skilla, `ROOT` to folder strony w bibliotece 
 2. `zrodla/`: to, co udało się wyciągnąć z kodu.
    - Strona WebGL: `shadery.glsl.txt` (nagłówki `// ################ PROGRAM N: rola ################`
      i `// ----- shader i (fragment|vertex) -----`) oraz `parametry.json` (biblioteki, programy z wartościami uniformów).
+   - Strona WebGPU (rozpoznanie pokazuje „WebGPU: N modułów”): `shadery.wgsl.txt` z nagłówkami `MODUŁ N: rola`.
    - Strona na HTML/CSS: `animacje-css.json` (przejścia i animacje z czasem i krzywą) i `css-wyciag.css` (istotne reguły, `@keyframes`).
 3. `animacje.json`: spis animacji.
 4. `site.json`: nazwa, adres, opis, technologie, mapa oryginału.
@@ -53,6 +54,9 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   `t` znacznika minus `t` znacznika `nagranie-start`.
 - Wynik `"plynne": false` (kod wyjścia 3) oznacza, że z tego filmu nie robisz klipu: przeczytaj `powody` i nagraj jeszcze
   raz, najwyżej dwa razy. Jeśli strona sama z siebie rysuje mniej niż 20 klatek na sekundę, zapisz to w `PROPOZYCJE.md`.
+- Film ma zawsze rozmiar okna, `deviceScaleFactor: 2` go nie wyostrzy, a zrzut w trakcie nagrania psuje kilka klatek. Mały element
+  nagrywasz ze stylem `zoom` wstrzykniętym na czas filmu.
+- Rzadkie animacje (raz na minutę) poszukaj w obiektach `window.__…` w kodzie strony: bywa tam gotowa funkcja, która je odpala.
 - Czekanie w kolejce liczy się do limitu czasu Twojego narzędzia do poleceń: ustaw 10 minut albo uruchamiaj w tle.
 - Okno 1440×900 (`page.setViewport`). WebGL działa w trybie headless.
 - Zrzuty: `page.screenshot({ path })` zawsze całego okna (opcja `clip` liczy współrzędne od góry dokumentu
@@ -79,6 +83,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    i style, mapy źródeł, płótna, programy WebGL, animacje CSS, elementy klikalne, przypięte i podstrony.
    Dopiero z tego układaj scenariusze nagrań. Plików `shadery.glsl.txt` i dużych skryptów nie czytaj w całości, przeszukuj je.
    Jeśli klatki pokazują, że strona dalej stoi na ekranie wejścia, patrz „Wejścia wymagające gestu”.
+   Obejrzyj stronę także w oknie 390 × 844, gdy rozpoznanie wypisuje progi wąskiego okna: menu na telefon bywa osobną, efektowną
+   animacją. Nagrywasz ją w oknie tuż poniżej progu, w proporcjach 16:10 (np. 760 × 475).
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
    podstronami przez kliknięcie w nawigację, 2 do 4 podstron.

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Oryginał i nasz pokaz na jednej planszy: na górze 6 klatek klipu, na dole 6 zrzutów pokazu.
 //
-//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--timeout 300]
+//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--pelne] [--timeout 300]
 //
 // Wynik: <folder-roboczy>/porownanie/NN-slug.jpg (jedna plansza na komponent) i lista błędów konsoli.
+// --pelne: zamiast plansz zrzuty samego pokazu w oknie 1440×900, dwa w wierszu, w <folder-roboczy>/pelne/slug.jpg.
+//          Kadr planszy ma 420 px, więc wzoru, obwódek i kroju na niej nie ocenisz.
 // Plansze ogląda ten, kto prowadzi rozbiórkę, nie ten, kto budował komponent.
 //
 // Domyślnie pokaz dostaje dwa zrzuty w spoczynku i cztery podczas ruchu myszy. Pokaz, który czeka na kliknięcie,
@@ -12,16 +14,18 @@
 //     "menu": [["mysz", 10, 10], ["klik", 90, 8], ["czekaj", 300], ["zrzut"], ["kolko", 240], ["zrzut"]],
 //     "kora": [["suwak", 0.2], ["zrzut"], ["suwak", 0.6], ["zrzut"]],      suwak pokazu (input type=range) na 0 do 1
 //     "loader": [["o", 600], ["zrzut"], ["o", 2150], ["zrzut"]] }           czas w ms od załadowania pokazu
+//   ["jedz", x0, y0, x1, y1, ms] prowadzi mysz przez zadany czas (efekty zależne od prędkości kursora).
+//   ["ciagnij", …] sam robi jeden zrzut w trakcie. Pokaz z wygładzaniem po ["suwak", …] potrzebuje jeszcze ["czekaj", 1500].
 // --ruch przyjmuje kilka plików po przecinku (partia A i B).
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { argumenty, dlugosc, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
 
-const o = argumenty(process.argv.slice(2));
+const o = argumenty(process.argv.slice(2), ["pelne"]);
 const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
-const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), "porownanie");
+const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), o.pelne ? "pelne" : "porownanie"), [W0, H0] = o.pelne ? [1440, 900] : [1100, 690];
 const anim = JSON.parse(fs.readFileSync(path.join(ROOT, "animacje.json"), "utf8"));
 const ruch = Object.assign({}, ...(o.ruch ? o.ruch.split(",").map((p) => JSON.parse(fs.readFileSync(p.trim(), "utf8"))) : []));
 const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim()).filter(Boolean);
@@ -37,13 +41,13 @@ const zadania = robie.map((a) => ({ slug: a.komponent, url: pathToFileURL(path.j
 const kod = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = await browser.newPage();
-await page.setViewport({ width: 1100, height: 690, deviceScaleFactor: 1 });
+await page.setViewport({ width: ${W0}, height: ${H0}, deviceScaleFactor: 1 });
 const W = {}; let errs = [];
 page.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
 page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
 for (const z of ${JSON.stringify(zadania)}) {
   errs = []; let n = 0;
-  const X = (p) => p * 11, Y = (p) => p * 6.9;
+  const X = (p) => (p * ${W0}) / 100, Y = (p) => (p * ${H0}) / 100;
   const zrzut = async () => { if (n < 6) await page.screenshot({ path: z.pliki[n++], type: "jpeg", quality: 85 }); };
   try {
     await page.mouse.move(2, 2);
@@ -69,6 +73,7 @@ for (const z of ${JSON.stringify(zadania)}) {
           await sleep(350);
         }
         else if (co === "mysz") await page.mouse.move(X(a[0]), Y(a[1]), { steps: 8 });
+        else if (co === "jedz") { const t = Date.now(), ms = Math.max(50, a[4] || 400); await page.mouse.move(X(a[0]), Y(a[1])); for (let q = 0; q < 1; ) { q = Math.min(1, (Date.now() - t) / ms); await page.mouse.move(X(a[0] + (a[2] - a[0]) * q), Y(a[1] + (a[3] - a[1]) * q)); await sleep(8); } }
         else if (co === "klik") await page.mouse.click(X(a[0]), Y(a[1]));
         else if (co === "kolko") await page.mouse.wheel({ deltaY: a[0] });
         else if (co === "ciagnij") { await page.mouse.move(X(a[0]), Y(a[1])); await page.mouse.down(); await page.mouse.move(X(a[2]), Y(a[3]), { steps: 12 }); await zrzut(); await page.mouse.up(); }
@@ -90,6 +95,12 @@ if (tekst) console.log(tekst);
 if (!dane) koniec(`pokazy nie dały się sfotografować (kod ${r.kod})`);
 
 const KAFEL = "scale=420:264:force_original_aspect_ratio=decrease,pad=420:264:(ow-iw)/2:(oh-ih)/2:color=0x222222,setsar=1";
+const pelna = async (a) => {
+  const n = dane[a.komponent].zrzutow;
+  if (!n) { dane[a.komponent].bledy.push("pokaz nie dał zrzutu"); return; }
+  const wej = Array.from({ length: n }, (_, i) => ["-i", plik(a, i)]).flat();
+  await ffmpeg([...wej, "-filter_complex", `concat=n=${n}:v=1:a=0,scale=960:-2,tile=2x${Math.ceil(n / 2)}`, "-frames:v", "1", "-q:v", "3", path.join(OUT, a.komponent + ".jpg")]);
+};
 const plansza = async (a) => {
   const klip = path.join(ROOT, "klipy", a.klip + ".mp4"), sek = await dlugosc(klip), wy = path.join(OUT, `${String(a.nr).padStart(2, "0")}-${a.komponent}.jpg`);
   const n = dane[a.komponent].zrzutow;
@@ -102,15 +113,15 @@ const plansza = async (a) => {
   await ffmpeg([...wej, ...nasze, "-filter_complex", `${f};${rzad(0, "a")};${rzad(3, "b")};${rzad(6, "c")};${rzad(9, "d")};[a][b][c][d]vstack=4`, "-frames:v", "1", "-q:v", "3", wy]);
 };
 const kolejka = robie.slice();
-await Promise.all(Array.from({ length: 4 }, async () => { for (let a; (a = kolejka.shift());) await plansza(a).catch((e) => dane[a.komponent].bledy.push(e.message)); }));
+await Promise.all(Array.from({ length: 4 }, async () => { for (let a; (a = kolejka.shift());) await (o.pelne ? pelna : plansza)(a).catch((e) => dane[a.komponent].bledy.push(e.message)); }));
 for (const a of robie) for (let i = 0; i < 6; i++) fs.rmSync(plik(a, i), { force: true });
 
-console.log(`Plansze: ${ukosnik(OUT)} (nad pomarańczową linią oryginał, pod nią nasz pokaz)`);
+console.log(`Plansze: ${ukosnik(OUT)} (${o.pelne ? "sam pokaz w pełnym oknie" : "nad pomarańczową linią oryginał, pod nią nasz pokaz"})`);
 let zle = 0;
 for (const a of robie) {
   const d = dane[a.komponent];
   if (d.bledy.length) zle++;
-  console.log(`  ${String(a.nr).padStart(2, "0")}-${a.komponent}.jpg${d.bledy.length ? "  BŁĘDY: " + d.bledy.join(" | ") : ""}`);
+  console.log(`  ${o.pelne ? "" : String(a.nr).padStart(2, "0") + "-"}${a.komponent}.jpg${d.bledy.length ? "  BŁĘDY: " + d.bledy.join(" | ") : ""}`);
 }
 if (brak.length) console.log("Bez planszy, brakuje pokazu albo klipu: " + brak.join(", "));
 process.exit(zle || brak.length ? 1 : 0);
