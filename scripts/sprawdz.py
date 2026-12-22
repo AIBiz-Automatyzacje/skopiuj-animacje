@@ -69,7 +69,7 @@ def check(folder: Path, vocab: list) -> tuple:
         if slug:
             src, demo = komp / f"{slug}.js", komp / f"{slug}.demo.html"
             if not src.exists() or not demo.exists():
-                warn.append(f"{tag}: zapowiedziany komponent „{slug}” nie ma pary plików .js i .demo.html (raport pokaże sam opis)")
+                err.append(f"{tag}: zapowiedziany komponent „{slug}” nie ma pary plików .js i .demo.html. Zbuduj go albo ustaw „komponent”: null")
                 continue
             code = src.read_text(encoding="utf-8")
             if a.get("wyrozniony"):
@@ -82,9 +82,8 @@ def check(folder: Path, vocab: list) -> tuple:
                 err.append(f"{slug}.js: nie sprawdza prefers-reduced-motion")
             if re.search(r"^\s*(import|export)\s", code, re.M):
                 err.append(f"{slug}.js: ma import albo export, a ma być zwykłym skryptem")
-            if 'createElement("style")' in code or "createElement('style')" in code:
-                if ":where(" not in code:
-                    warn.append(f"{slug}.js: wstrzykuje <style> bez :where(), jego reguły mogą nadpisać style strony")
+            if re.search(r"createElement\(\s*[\"'`]style[\"'`]\s*\)", code) and ":where(" not in code:
+                err.append(f"{slug}.js: wstrzykuje <style> bez :where(), jego reguły mogą nadpisać style strony")
             if f"{slug}.js" not in demo.read_text(encoding="utf-8"):
                 err.append(f"{slug}.demo.html: nie ładuje {slug}.js")
             if shutil.which("node"):

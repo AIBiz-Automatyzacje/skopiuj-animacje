@@ -43,6 +43,28 @@ jobs:
         shell: bash
         run: bash scripts/init.sh
 
+      - name: Rozpoznanie, kolejka nagrań i porównanie na stronie próbnej
+        shell: bash
+        run: |
+          D=$(pwd); command -v cygpath >/dev/null && D=$(cygpath -m "$D")
+          U="file:///${D#/}/evals/strona-probna.html"
+          node scripts/rozpoznanie.mjs "$U" proba --browser ci-r --klatek 6
+          cat proba/rozpoznanie/ROZPOZNANIE.md
+          grep -q "bramka: Enter" proba/rozpoznanie/ROZPOZNANIE.md
+          test -s proba/rozpoznanie/plansza.jpg
+          sed -e "s|https://example.com/|$U|" -e "s/sleep(5000)/sleep(1000)/" scripts/scenariusz-wzor.js > proba/a.js
+          # trzy naraz: trzecie ma poczekać w kolejce. Kod 3 (poszarpane) na wolnej maszynie CI jest dopuszczalny.
+          for i in 1 2 3; do ( node scripts/nagraj.mjs proba/a.js proba/a$i.mp4 --browser ci-$i --timeout 120 > proba/a$i.txt 2>&1; echo "kod $?" >> proba/a$i.txt ) & done; wait
+          cat proba/a?.txt
+          for i in 1 2 3; do test -s proba/a$i.mp4; grep -qE "^kod (0|3)$" proba/a$i.txt; done
+          grep -q "Czekam na miejsce" proba/a?.txt
+          mkdir -p proba/lib/x/klipy proba/lib/x/komponenty
+          cp proba/a1.mp4 proba/lib/x/klipy/01-ciecz.mp4
+          cp assets/ciecz-na-tekscie.js assets/ciecz-na-tekscie.demo.html proba/lib/x/komponenty/
+          echo '[{"nr":1,"klip":"01-ciecz","komponent":"ciecz-na-tekscie"}]' > proba/lib/x/animacje.json
+          node scripts/porownaj.mjs proba/lib x proba --browser ci-p || true
+          test -s proba/porownanie/01-ciecz-na-tekscie.jpg
+
       - name: Raport z przykładowych danych
         shell: bash
         run: |

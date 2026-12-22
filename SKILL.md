@@ -115,8 +115,12 @@ dopiero potem zapisuj nowe pliki.
    rozpoznawczy strony. Zapytaj, czy czegoś brakuje. Pomiń pytanie tylko wtedy, gdy użytkownik z góry poprosił
    o całość bez przerw.
 3. **Komponenty** wg `references/komponenty.md`. Znak rozpoznawczy powstaje pierwszy.
-4. **Przegląd**: plansza zrzutów wszystkich pokazów (`scripts/przeglad-demo.js`), błędy konsoli, a potem
-   `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`. Błędy poprawiasz, uwagi oceniasz.
+4. **Porównanie z oryginałem**, obowiązkowe:
+   `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (z `--ruch`, gdy pokazy czekają na gest).
+   Obejrzyj każdą planszę sam, także gdy komponenty budowali subagenci: autor widzi, co chciał zrobić, a nie co wyszło.
+   Każdemu komponentowi dajesz własną ocenę od 1 do 10 za wygląd i mechanizm. Poniżej 8 wraca do poprawki z opisem
+   konkretnej różnicy. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
+   Potem `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
 5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
 6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), jeden duży
    przykład, spis. Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
@@ -130,8 +134,29 @@ pliku z `references/`, folder strony, folder roboczy, unikalną nazwę przegląd
 powtarzasz. Po etapie 1 sprawdź tylko, że każdy proponowany slug trafił do którejś partii: slug bez partii to
 komponent, którego nikt nie zbuduje, a bywa nim właśnie najważniejsza animacja.
 
+Etap 4 zostaje w głównej rozmowie: to Ty oglądasz plansze i odsyłasz komponenty do poprawki (temu samemu
+subagentowi, bo zna już oryginał).
+
 **Szybką rozbiórkę** robisz sam, etap po etapie. Tak samo pełną, gdy nie masz subagentów; wtedy tym bardziej
 zacznij od szybkiej.
+
+### Kilka stron naraz
+
+- Każda strona ma własny folder, własny `ROBOCZY` i własne nazwy przeglądarek (`lusion-a`, `lusion-b`). Dwie sesje
+  nigdy nie dzielą nazwy przeglądarki.
+- Nagrań pilnuje kolejka w `nagraj.mjs` i `rozpoznanie.mjs`: naraz najwyżej dwa na całym komputerze, reszta czeka sama.
+  Komponenty możesz budować równolegle z nagraniami następnej strony. Najwyżej trzy strony w robocie naraz.
+- `index.html` biblioteki powstaje od nowa przy każdej przebudowie raportu, więc raporty składasz po kolei, nie równolegle.
+- Strona, która nie wychodzi po dwóch próbach (captcha, pusty ekran, ciągle poszarpane nagrania), wypada z listy.
+  Użytkownik dostaje jej nazwę i powód.
+- Długa robota w nocy: komputer nie może zasnąć (macOS: `caffeinate -i`, Windows: ustawienia zasilania).
+
+### Gdzie uruchomić sesję
+
+Pełną rozbiórkę prowadź w sesji otwartej w folderze, w którym leży biblioteka, a nie w dużym projekcie z długim
+`CLAUDE.md`, regułami i dziesiątkami skilli. Każdy subagent wczytuje je na starcie, choć do rozbiórki nie są potrzebne:
+u nas był to start od ok. 90 tys. tokenów zamiast 26 tys., czyli ok. 20% większe zużycie całej rozbiórki. Jeśli
+użytkownik prosi o pełną rozbiórkę w takim projekcie, powiedz mu o tym przed startem.
 
 ### Co mówisz na koniec
 
@@ -185,7 +210,11 @@ Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpis
 ## Pliki skilla
 
 - `scripts/init.sh`, `scripts/init.ps1`: sprawdzenie i instalacja narzędzi (macOS i Linux, Windows).
-- `scripts/hook.js`: przechwytywanie shaderów i uniformów, doklejane przed scenariuszem nagrania.
+- `scripts/rozpoznanie.mjs`: jedno uruchomienie na start (wejście, biblioteki, skrypty, style, płótna, shadery, klatki).
+- `scripts/nagraj.mjs`: nagranie scenariusza z kolejką, zamianą na mp4 i oceną płynności.
+- `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu.
+- `scripts/hook.js`: przechwytywanie shaderów, uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
+- `scripts/wspolne.mjs`: kolejka nagrań, ffmpeg i uruchamianie przeglądarki dla powyższych.
 - `scripts/scenariusz-wzor.js`: wzór scenariusza nagrywającego (wejście, mysz, przewijanie, animacje CSS).
 - `scripts/przeglad-demo.js`: zrzut każdego pokazu i lista błędów konsoli.
 - `scripts/sprawdz.py`: kontrola danych strony i komponentów przed złożeniem raportu.

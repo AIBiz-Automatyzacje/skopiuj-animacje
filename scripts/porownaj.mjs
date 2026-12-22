@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// Oryginał i nasz pokaz na jednej planszy: na górze 6 klatek klipu, na dole 6 zrzutów pokazu.
+//
+//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--timeout 300]
+//
+// Wynik: <folder-roboczy>/porownanie/NN-slug.jpg (jedna plansza na komponent) i lista błędów konsoli.
+// Plansze ogląda ten, kto prowadzi rozbiórkę, nie ten, kto budował komponent.
+//
+// Domyślnie pokaz dostaje dwa zrzuty w spoczynku i cztery podczas ruchu myszy. Pokaz, który czeka na kliknięcie,
+// przeciąganie albo kółko, opisujesz w ruch.json (x i y w procentach okna, najwyżej 6 zrzutów):
+//   { "stos-kart": [["zrzut"], ["ciagnij", 50, 50, 20, 50], ["zrzut"], ["czekaj", 400], ["zrzut"]],
+//     "menu": [["mysz", 10, 10], ["klik", 90, 8], ["czekaj", 300], ["zrzut"], ["kolko", 240], ["zrzut"]] }
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { argumenty, dlugosc, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
+
+const o = argumenty(process.argv.slice(2));
+const [biblioteka, strona, roboczy] = o._;
+if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
+const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), "porownanie");
+const anim = JSON.parse(fs.readFileSync(path.join(ROOT, "animacje.json"), "utf8"));
+const ruch = o.ruch ? JSON.parse(fs.readFileSync(o.ruch, "utf8")) : {};
+const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim()).filter(Boolean);
+const jest = (a) => fs.existsSync(path.join(ROOT, "komponenty", a.komponent + ".demo.html")) && fs.existsSync(path.join(ROOT, "klipy", a.klip + ".mp4"));
+const lista = anim.filter((a) => a.komponent && (!tylko || tylko.includes(a.komponent)));
+const brak = [...lista.filter((a) => !jest(a)).map((a) => a.komponent), ...(tylko || []).filter((s) => !anim.some((a) => a.komponent === s))];
+const robie = lista.filter(jest);
+if (!robie.length) koniec("nie ma żadnego komponentu z pokazem i klipem oryginału" + (brak.length ? `: ${brak.join(", ")}` : ""));
+fs.mkdirSync(OUT, { recursive: true });
+const plik = (a, i) => ukosnik(path.join(OUT, `_${a.komponent}-${i}.jpg`));
+
+const zadania = robie.map((a) => ({ slug: a.komponent, url: pathToFileURL(path.join(ROOT, "komponenty", a.komponent + ".demo.html")).href, pliki: Array.from({ length: 6 }, (_, i) => plik(a, i)), ruch: ruch[a.komponent] || null }));
+const kod = `
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const page = await browser.newPage();
+await page.setViewport({ width: 1100, height: 690, deviceScaleFactor: 1 });
+const W = {}; let errs = [];
+page.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
+page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+for (const z of ${JSON.stringify(zadania)}) {
+  errs = []; let n = 0;
+  const X = (p) => p * 11, Y = (p) => p * 6.9;
+  const zrzut = async () => { if (n < 6) await page.screenshot({ path: z.pliki[n++], type: "jpeg", quality: 85 }); };
+  try {
+    await page.mouse.move(2, 2);
+    await page.goto(z.url, { waitUntil: "load", timeout: 20000 });
+    if (z.ruch) {
+      await sleep(400);
+      for (const [co, ...a] of z.ruch) {
+        if (co === "zrzut") await zrzut();
+        else if (co === "czekaj") await sleep(Math.min(5000, a[0]));
+        else if (co === "mysz") await page.mouse.move(X(a[0]), Y(a[1]), { steps: 8 });
+        else if (co === "klik") await page.mouse.click(X(a[0]), Y(a[1]));
+        else if (co === "kolko") await page.mouse.wheel({ deltaY: a[0] });
+        else if (co === "ciagnij") { await page.mouse.move(X(a[0]), Y(a[1])); await page.mouse.down(); await page.mouse.move(X(a[2]), Y(a[3]), { steps: 12 }); await zrzut(); await page.mouse.up(); }
+        else errs.push("ruch.json: nieznany krok " + co);
+      }
+    } else {
+      await sleep(500); await zrzut(); await sleep(900); await zrzut();
+      for (let k = 0; k < 4; k++) { for (let i = 0; i < 5; i++) await page.mouse.move(X(15 + (k * 5 + i) * 3.6), Y(50 + Math.sin((k * 5 + i) / 3) * 22)); await sleep(160); await zrzut(); }
+    }
+  } catch (e) { errs.push("pokaz przerwany: " + String(e).slice(0, 200)); }
+  W[z.slug] = { zrzutow: n, bledy: errs };
+}
+await page.close();
+console.log("__POROWNANIE__" + JSON.stringify(W));
+`;
+const r = await wPrzegladarce(kod, { browser: o.browser, timeout: Number(o.timeout) || 300 });
+const { dane, tekst } = wynik(r.out, "__POROWNANIE__");
+if (tekst) console.log(tekst);
+if (!dane) koniec(`pokazy nie dały się sfotografować (kod ${r.kod})`);
+
+const KAFEL = "scale=420:264:force_original_aspect_ratio=decrease,pad=420:264:(ow-iw)/2:(oh-ih)/2:color=0x222222,setsar=1";
+const plansza = async (a) => {
+  const klip = path.join(ROOT, "klipy", a.klip + ".mp4"), sek = await dlugosc(klip), wy = path.join(OUT, `${String(a.nr).padStart(2, "0")}-${a.komponent}.jpg`);
+  const n = dane[a.komponent].zrzutow;
+  if (!n || !sek) { dane[a.komponent].bledy.push("brak planszy: " + (n ? "klip jest pusty" : "pokaz nie dał zrzutu")); return; }
+  // klatki w połowie każdej z sześciu części klipu, a nie od pierwszej (bywa pusta)
+  const wej = Array.from({ length: 6 }, (_, i) => ["-ss", String(((i + 0.5) / 6) * sek), "-i", klip]).flat();
+  const nasze = Array.from({ length: 6 }, (_, i) => ["-i", plik(a, Math.min(i, n - 1))]).flat();
+  const f = Array.from({ length: 12 }, (_, i) => `[${i}:v]${KAFEL}[k${i}]`).join(";");
+  const rzad = (od, w) => Array.from({ length: 3 }, (_, i) => `[k${od + i}]`).join("") + `hstack=3${od === 6 ? ",pad=iw:ih+8:0:8:color=0xE8590C" : ""}[${w}]`; // pomarańczowa linia dzieli oryginał od pokazu
+  await ffmpeg([...wej, ...nasze, "-filter_complex", `${f};${rzad(0, "a")};${rzad(3, "b")};${rzad(6, "c")};${rzad(9, "d")};[a][b][c][d]vstack=4`, "-frames:v", "1", "-q:v", "3", wy]);
+};
+const kolejka = robie.slice();
+await Promise.all(Array.from({ length: 4 }, async () => { for (let a; (a = kolejka.shift());) await plansza(a).catch((e) => dane[a.komponent].bledy.push(e.message)); }));
+for (const a of robie) for (let i = 0; i < 6; i++) fs.rmSync(plik(a, i), { force: true });
+
+console.log(`Plansze: ${ukosnik(OUT)} (nad pomarańczową linią oryginał, pod nią nasz pokaz)`);
+let zle = 0;
+for (const a of robie) {
+  const d = dane[a.komponent];
+  if (d.bledy.length) zle++;
+  console.log(`  ${String(a.nr).padStart(2, "0")}-${a.komponent}.jpg${d.bledy.length ? "  BŁĘDY: " + d.bledy.join(" | ") : ""}`);
+}
+if (brak.length) console.log("Bez planszy, brakuje pokazu albo klipu: " + brak.join(", "));
+process.exit(zle || brak.length ? 1 : 0);

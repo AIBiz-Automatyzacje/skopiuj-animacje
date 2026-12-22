@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Strona do sprawdzania skryptów nagrania i rozpoznania (CI): bramka „Enter”, płótno WebGL w zamkniętym
+     shadow DOM, macierz widoku zależna od przewinięcia, uniform całkowity, animacja CSS, długi dokument. -->
+<html lang="pl"><meta charset="utf-8"><title>Strona próbna</title>
+<style>
+  body{margin:0;font:700 40px sans-serif;background:#faf8f4;color:#141414}
+  section{height:120vh;padding:80px;box-sizing:border-box;position:relative}
+  #scena{position:fixed;right:0;top:0;width:50vw;height:100vh}
+  .kula{width:90px;height:90px;border-radius:50%;background:#e8590c;animation:lot 1.4s cubic-bezier(.3,0,.2,1) infinite alternate}
+  @keyframes lot{to{transform:translateX(320px)}}
+  #bramka{position:fixed;inset:0;background:#141414;display:grid;place-items:center;z-index:2;transition:opacity .4s ease}
+  #bramka button{font-size:32px;padding:16px 40px}
+</style>
+<div id="bramka"><button>Enter</button></div>
+<div id="scena"></div>
+<section><h1>Początek</h1><div class="kula"></div></section><section>Drugi ekran</section><section>Trzeci ekran</section><section>Czwarty ekran</section><section>Koniec</section>
+<script>
+document.querySelector("#bramka button").onclick = () => { const b = document.getElementById("bramka"); b.style.opacity = 0; setTimeout(() => b.remove(), 450); };
+const root = document.getElementById("scena").attachShadow({ mode: "closed" }), c = document.createElement("canvas");
+c.width = 600; c.height = 800; c.style.cssText = "width:100%;height:100%"; root.append(c);
+const gl = c.getContext("webgl2");
+if (gl) {
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, "#version 300 es\nuniform mat4 viewMatrix;in vec2 a;void main(){gl_Position=viewMatrix*vec4(a,0.,1.);}"));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float;uniform float uTime;uniform ivec2 uSiatka;out vec4 o;void main(){vec2 g=fract(gl_FragCoord.xy/vec2(uSiatka)+uTime*.2);o=vec4(step(.5,g.x)*.9,g.y*.35,.05,1.);}"));
+  gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.6, -.5, .6, -.5, 0, .7]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(p, "a"), 2, gl.FLOAT, false, 0, 0);
+  const V = gl.getUniformLocation(p, "viewMatrix"), T = gl.getUniformLocation(p, "uTime"), G = gl.getUniformLocation(p, "uSiatka");
+  const bufor = new Float32Array(20); // macierz od czwartej pozycji: sprawdza wariant WebGL2 z przesunięciem
+  const rysuj = (t) => {
+    const y = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    bufor.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, y * .6 - .3, 0, 1], 4);
+    gl.uniformMatrix4fv(V, false, bufor, 4, 16); gl.uniform1f(T, t / 1000); gl.uniform2i(G, 60, 60);
+    gl.clearColor(.08, .08, .08, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    requestAnimationFrame(rysuj);
+  };
+  requestAnimationFrame(rysuj);
+}
+</script></html>

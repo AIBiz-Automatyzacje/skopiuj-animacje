@@ -115,6 +115,9 @@ Nagrania oryginału w raporcie pokazują cudzą stronę. Są do Twojego wglądu,
 | `references/rozbiorka.md` | Nagrania, odczyt kodu, spis animacji, mapa oryginału |
 | `references/komponenty.md` | Zasady budowy komponentów i pokazów |
 | `scripts/init.sh`, `scripts/init.ps1` | Sprawdzenie i instalacja narzędzi |
+| `scripts/rozpoznanie.mjs` | Pierwsze wejście na stronę: biblioteki, skrypty, style, płótna, klatki z przewijania |
+| `scripts/nagraj.mjs` | Nagranie z kolejką (naraz najwyżej dwa), zamianą na mp4 i kontrolą płynności |
+| `scripts/porownaj.mjs` | Plansze „oryginał i nasza wersja” dla każdego komponentu |
 | `scripts/hook.js`, `scripts/scenariusz-wzor.js` | Przechwytywanie shaderów i wzór scenariusza nagrania |
 | `scripts/przeglad-demo.js`, `scripts/sprawdz.py` | Kontrola pokazów i danych przed złożeniem raportu |
 | `scripts/zbuduj-raport.py` | Składa raporty, katalogi dla AI i spis biblioteki |

@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+// Jedno uruchomienie na start rozbiórki: ekran wejścia, biblioteki, skrypty i style strony, płótna,
+// shadery, elementy klikalne, podstrony i klatki z całego przewijania.
+//
+//   node rozpoznanie.mjs <adres> <folder-roboczy> --browser NAZWA [--wejscie plik.js] [--czekaj 6] [--klatek 24] [--timeout 240] [--okno]
+//
+// Wynik w <folder-roboczy>/rozpoznanie/:
+//   ROZPOZNANIE.md   podsumowanie, czytasz je pierwsze
+//   plansza.jpg      ekran wejścia i klatki przewijania obok siebie (kolejność w ROZPOZNANIE.md)
+//   klatki/          te same zrzuty w pełnym rozmiarze
+//   skrypty/, style/ pobrane pliki js i css strony (mapy źródeł tylko wskazane w podsumowaniu)
+//   dane.json        komplet danych, shadery.glsl.txt, kamera.json (gdy strona ma WebGL)
+//
+// --wejscie: ciało funkcji async z `page`, uruchamiane po załadowaniu, dla stron, które wpuszczają po geście,
+//            np. „await kolo(page);” albo „await klik(page, "^enter$"); await sleep(3000);”. Rzeczy z hook.js są dostępne.
+import fs from "node:fs";
+import path from "node:path";
+import { TMP, TU, argumenty, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik, zajmijMiejsce } from "./wspolne.mjs";
+
+const o = argumenty(process.argv.slice(2), ["okno"]);
+const [adres, roboczy] = o._;
+if (!adres || !roboczy || !o.browser) koniec("użycie: node rozpoznanie.mjs <adres> <folder-roboczy> --browser NAZWA [--wejscie plik.js] [--okno]");
+if (!/^(https?|file):\/\//.test(adres)) koniec("adres ma być pełny, z https://");
+if (o.wejscie && !fs.existsSync(o.wejscie)) koniec("nie ma pliku " + o.wejscie);
+const OUT = path.join(path.resolve(roboczy), "rozpoznanie");
+for (const d of ["klatki", "skrypty", "style"]) { fs.rmSync(path.join(OUT, d), { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, d), { recursive: true }); }
+const klatek = Math.max(4, Math.min(48, Number(o.klatek) || 24));
+const przedrostek = `rozp-${process.pid}-`;
+
+const kod = fs.readFileSync(path.join(TU, "hook.js"), "utf8") + `
+const OUT = ${JSON.stringify(ukosnik(OUT) + "/klatki/")}, URL_STRONY = ${JSON.stringify(adres)}, KLATEK = ${klatek};
+const page = await browser.newPage();
+await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await page.evaluateOnNewDocument(HOOK);
+const D = { adres: URL_STRONY, klatki: [], pliki: [], inne: {}, bledy: [] };
+const ciala = [];
+page.on("response", (r) => {
+  const typ = r.request().resourceType(), url = r.url();
+  if (/^(data|blob):/.test(url)) return;
+  if (typ === "script" || typ === "stylesheet") ciala.push(r.text().then((t) => ({ typ, url, t })).catch(() => ({ typ, url, t: null })));
+  else {
+    const e = ((url.split(/[?#]/)[0].match(/\\.([a-z0-9]{2,6})$/i) || [])[1] || typ).toLowerCase();
+    const x = D.inne[e] || (D.inne[e] = { ile: 0, przyklady: [] });
+    x.ile++;
+    if (x.przyklady.length < 6) x.przyklady.push(url.slice(0, 180));
+  }
+});
+const cdp = await page.createCDPSession();
+await cdp.send("Animation.enable");
+const css = {};
+cdp.on("Animation.animationStarted", (e) => {
+  const a = e.animation, s = a.source || {}, kl = (s.keyframesRule && s.keyframesRule.keyframes) || [];
+  const krzywa = [...new Set(kl.map((q) => q.easing).filter(Boolean))].join(", ") || s.easing; // @keyframes trzyma krzywą w klatkach
+  const k = [a.type, a.name, s.duration, krzywa, s.delay].join("|");
+  (css[k] = css[k] || { typ: a.type, nazwa: a.name, ms: s.duration, krzywa, opoznienie: s.delay, ile: 0 }).ile++;
+});
+let nr = 0;
+const zrzut = async (opis) => {
+  const plik = String(nr).padStart(2, "0") + ".jpg";
+  try {
+    await page.screenshot({ path: OUT + plik, type: "jpeg", quality: 80 });
+    D.klatki.push({ plik, opis, y: await page.evaluate(() => Math.round(window.scrollY)) });
+    nr++;
+  } catch (e) { D.bledy.push("zrzut " + opis + ": " + String(e).slice(0, 100)); }
+};
+try {
+  const resp = await page.goto(URL_STRONY, { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => { D.bledy.push(String(e).slice(0, 160)); return null; });
+  D.status = resp ? resp.status() : null;
+  await sleep(700); await zrzut("wejście, 0,7 s");
+  await sleep(1800); await zrzut("wejście, 2,5 s");
+  await sleep(${Math.max(0, (Number(o.czekaj) || 6) - 2.5) * 1000}); await zrzut("po załadowaniu");
+  D.baner = await baner(page); if (D.baner) await sleep(800);
+  D.bramka = await bramka(page); if (D.bramka) { await sleep(3500); await zrzut("za bramką „" + D.bramka + "”"); }
+  ${o.wejscie ? `await (async () => {\n${fs.readFileSync(o.wejscie, "utf8")}\n})(); await sleep(2500); await zrzut("po geście wejścia");` : ""}
+  D.strona = await page.evaluate(() => {
+    const w = window, V = (f) => { try { return f() || undefined; } catch { return undefined; } };
+    const el = (e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), klasa: String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || "").slice(0, 80), tekst: (e.innerText || e.getAttribute("aria-label") || "").trim().replace(/\\s+/g, " ").slice(0, 50), x: Math.round(r.x), y: Math.round(r.y + w.scrollY), w: Math.round(r.width), h: Math.round(r.height) }; };
+    const widac = (e) => { const r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3; };
+    return {
+      tytul: document.title, opis: V(() => document.querySelector("meta[name=description]").content), generator: V(() => document.querySelector("meta[name=generator]").content),
+      wysokosc: document.documentElement.scrollHeight, overflow: getComputedStyle(document.body).overflowY + " / " + getComputedStyle(document.documentElement).overflowY,
+      biblioteki: {
+        three: V(() => w.__THREE__ && String(w.__THREE__)), gsap: V(() => (w.gsap && w.gsap.version) || (w.gsapVersions && w.gsapVersions.join(", "))), ScrollTrigger: V(() => !!w.ScrollTrigger),
+        lenis: V(() => (w.lenis && "obiekt window.lenis") || w.lenisVersion || (document.querySelector("html.lenis,.lenis") && "klasa .lenis")), locomotive: V(() => !!document.querySelector("[data-scroll-container]")),
+        barba: V(() => !!document.querySelector("[data-barba]")), swiper: V(() => !!(w.Swiper || document.querySelector(".swiper"))), splitting: V(() => !!w.Splitting), howler: V(() => !!w.Howl), jquery: V(() => w.jQuery && w.jQuery.fn.jquery), lottie: V(() => !!(w.lottie || w.bodymovin || document.querySelector("lottie-player,dotlottie-player"))), rive: V(() => !!w.rive), spline: V(() => !!document.querySelector("spline-viewer")),
+        webflow: V(() => !!document.querySelector("html[data-wf-site]")), framer: V(() => !!document.querySelector("[data-framer-name]")), next: V(() => !!(w.__NEXT_DATA__ || w.__next_f)), nuxt: V(() => !!(w.__NUXT__ || document.querySelector("#__nuxt"))), astro: V(() => !!document.querySelector("astro-island,[data-astro-cid]")), svelte: V(() => !!document.querySelector("[class*=svelte-]")), react: V(() => !!document.querySelector("#root,#__next")),
+      },
+      dom: { canvas: document.querySelectorAll("canvas").length, video: [...document.querySelectorAll("video")].slice(0, 12).map((v) => ({ src: (v.currentSrc || v.src).slice(0, 160), ...el(v) })), svg: document.querySelectorAll("svg").length, iframe: document.querySelectorAll("iframe").length },
+      klikalne: [...document.querySelectorAll("a,button,[role=button],input,summary")].filter(widac).slice(0, 60).map(el),
+      podstrony: [...new Set([...document.querySelectorAll("a[href]")].map((a) => a.href.split("#")[0]))].filter((h) => h.startsWith(location.origin) && h !== location.href.split("#")[0]).slice(0, 30),
+      sekcje: [...document.querySelectorAll("section,main > *,[data-section],footer")].filter((e) => e.getBoundingClientRect().height > 200).slice(0, 40).map(el),
+      przypiete: [...document.querySelectorAll("body *")].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && widac(e)).slice(0, 25).map((e) => ({ pozycja: getComputedStyle(e).position, ...el(e) })),
+    };
+  });
+  // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
+  await page.mouse.move(720, 450);
+  const y0 = await page.evaluate(() => window.scrollY);
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
+  await sleep(700);
+  const y1 = await page.evaluate(() => window.scrollY);
+  D.przewijanie = y1 > y0 ? "prawdziwe (dokument się przewija)" : "udawane albo zablokowane (scrollY stoi, strona może liczyć zdarzenia kółka)";
+  const h = Math.max(0, (await page.evaluate(() => document.documentElement.scrollHeight)) - 900);
+  const naKlatke = y1 > y0 ? Math.max(300, h / KLATEK) : 900;
+  let stoi = 0;
+  for (let k = 0; k < KLATEK && stoi < 2; k++) {
+    const przed = await page.evaluate(() => window.scrollY), razy = Math.ceil(naKlatke / 300);
+    for (let i = 0; i < razy; i++) { await page.mouse.wheel({ deltaY: naKlatke / razy }); await sleep(40); }
+    await sleep(650);
+    const po = await page.evaluate(() => window.scrollY);
+    if (y1 > y0) stoi = po <= przed ? stoi + 1 : 0;
+    if (!stoi) await zrzut("przewinięcie " + (k + 1));
+  }
+  D.wysokoscPo = await page.evaluate(() => document.documentElement.scrollHeight);
+  D.cap = await page.evaluate(() => window.__cap || null);
+  D.rytm = await page.evaluate(() => { const t = (window.__rytm || { t: [] }).t.slice(-600); return t.length > 1 ? +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1) : null; });
+} catch (e) { D.bledy.push("przerwane: " + String(e).slice(0, 200)); }
+D.css = Object.values(css).sort((a, b) => b.ile - a.ile);
+for (const c of await Promise.all(ciala)) {
+  if (c.t === null) { D.pliki.push({ typ: c.typ, url: c.url, kb: null }); continue; }
+  const nazwa = ${JSON.stringify(przedrostek)} + D.pliki.length + (c.typ === "script" ? ".js" : ".css");
+  await saveFile(nazwa, c.t);
+  D.pliki.push({ typ: c.typ, url: c.url, kb: +(c.t.length / 1024).toFixed(1), tmp: nazwa });
+}
+await saveFile(${JSON.stringify(przedrostek + "dane.json")}, JSON.stringify(D));
+await page.close();
+console.log("__ROZPOZNANIE__" + JSON.stringify({ klatek: D.klatki.length }));
+`;
+
+const miejsce = await zajmijMiejsce({ czekaj: 1800 });
+const r = await wPrzegladarce(kod, { browser: o.browser, timeout: Number(o.timeout) || 240, okno: o.okno });
+miejsce.oddaj();
+const { tekst } = wynik(r.out, "__ROZPOZNANIE__");
+if (tekst) console.log(tekst);
+const surowe = path.join(TMP, przedrostek + "dane.json");
+if (!fs.existsSync(surowe)) koniec(`rozpoznanie przerwane (kod ${r.kod}). Zwiększ --timeout albo spróbuj z --okno`);
+const D = JSON.parse(fs.readFileSync(surowe, "utf8"));
+fs.rmSync(surowe);
+
+// ---------- pliki strony: czytelne nazwy, mapy źródeł, ślady bibliotek ----------
+const SLADY = [["GSAP", /gsap|GreenSock/], ["ScrollTrigger", /ScrollTrigger/], ["ScrollSmoother", /ScrollSmoother/], ["SplitText", /SplitText/], ["Lenis", /\blenis\b|lenis-/i], ["Locomotive Scroll", /locomotive-scroll|data-scroll-container/], ["three.js", /THREE\.|WebGLRenderer|isBufferGeometry/], ["OGL", /\bogl\b.*Renderer/], ["PixiJS", /PIXI|pixi\.js/], ["Theatre.js", /theatre/i], ["Framer Motion", /framer-motion|useMotionValue/], ["anime.js", /anime\.js|animejs/], ["Matter.js", /Matter\.(Engine|Body)|matter-js/], ["Rapier", /rapier/i], ["Lottie", /lottie|bodymovin/i], ["Rive", /@rive-app|rive\.wasm/], ["Barba", /barba/], ["Swup", /swup/i], ["Swiper", /swiper/i], ["Howler", /Howl\b|howler/], ["React", /react-dom|__reactFiber/], ["Vue", /__vue__|createApp\(/], ["Svelte", /svelte/], ["WebGPU", /navigator\.gpu|createShaderModule/], ["View Transitions", /startViewTransition/]];
+const slady = {};
+const uzyte = new Set();
+for (const p of D.pliki) {
+  if (!p.tmp) continue;
+  const zrodlo = path.join(TMP, p.tmp), t = fs.readFileSync(zrodlo, "utf8");
+  const kat = p.typ === "script" ? "skrypty" : "style", ext = p.typ === "script" ? ".js" : ".css";
+  let baza = (p.url.split(/[?#]/)[0].split("/").pop() || "index").replace(/[^A-Za-z0-9._-]/g, "_").replace(/\.(js|mjs|css)$/i, "").slice(0, 60) || "plik";
+  let nazwa = baza + ext;
+  for (let i = 2; uzyte.has(kat + nazwa.toLowerCase()); i++) nazwa = `${baza}-${i}${ext}`;
+  uzyte.add(kat + nazwa.toLowerCase());
+  fs.writeFileSync(path.join(OUT, kat, nazwa), t);
+  fs.rmSync(zrodlo);
+  delete p.tmp;
+  p.plik = kat + "/" + nazwa;
+  const mapa = t.slice(-400).match(/sourceMappingURL=(\S+)/);
+  if (mapa) { try { p.mapaZrodel = mapa[1].startsWith("data:") ? "w pliku" : new URL(mapa[1].replace(/\*\/$/, ""), p.url).href; } catch { /* zły adres */ } }
+  if (p.typ === "script") for (const [n, re] of SLADY) if (re.test(t)) (slady[n] = slady[n] || []).push(nazwa);
+}
+D.slady = slady;
+
+// ---------- shadery i trasa kamery ----------
+const cap = D.cap;
+if (cap && cap.programs.length) {
+  const L = [];
+  cap.programs.forEach((p, i) => {
+    const u = Object.entries(cap.uniforms).filter(([k]) => k.startsWith(i + ":")).map(([k, v]) => `//   ${k.slice(String(i).length + 1)} = ${JSON.stringify(v.last)}${v.min !== null && JSON.stringify(v.min) !== JSON.stringify(v.max) ? `  (od ${JSON.stringify(v.min)} do ${JSON.stringify(v.max)})` : ""}`);
+    L.push(`// ################ PROGRAM ${i}: do opisania (rysowań: ${p.draws}) ################`, ...u);
+    for (const s of p.shaders) if (cap.shaders[s]) L.push(`// ----- shader ${s} (${cap.shaders[s].type === "frag" ? "fragment" : "vertex"}) -----`, cap.shaders[s].src);
+  });
+  fs.writeFileSync(path.join(OUT, "shadery.glsl.txt"), L.join("\n") + "\n");
+  if (Object.keys(cap.kamera).length) fs.writeFileSync(path.join(OUT, "kamera.json"), JSON.stringify(cap.kamera));
+}
+fs.writeFileSync(path.join(OUT, "dane.json"), JSON.stringify({ ...D, cap: cap && { ...cap, shaders: cap.shaders.length, kamera: undefined } }, null, 1));
+
+const kol = 6, wier = Math.max(1, Math.ceil(D.klatki.length / kol));
+if (D.klatki.length) {
+  await ffmpeg(["-framerate", "1", "-i", path.join(OUT, "klatki", "%02d.jpg"), "-vf", `scale=400:-2,tile=${kol}x${wier}:padding=6:color=white`, "-frames:v", "1", "-q:v", "4", path.join(OUT, "plansza.jpg")]).catch((e) => D.bledy.push(e.message));
+}
+
+// ---------- podsumowanie ----------
+const s = D.strona || {}, bib = Object.entries(s.biblioteki || {}).filter(([, v]) => v);
+const m = [`# Rozpoznanie: ${D.adres}`, "", `Status ${D.status}, tytuł „${s.tytul || "?"}”. ${s.opis || ""}`, "",
+  `- **Wejście:** baner: ${D.baner || "nie znaleziono"}, bramka: ${D.bramka || "nie znaleziono"}. Obejrzyj pierwsze klatki: jeśli strona dalej czeka na gest, powtórz z --wejscie.`,
+  `- **Przewijanie:** ${D.przewijanie || "?"}, wysokość ${s.wysokosc} px${D.wysokoscPo && D.wysokoscPo !== s.wysokosc ? `, po przewinięciu ${D.wysokoscPo} px` : ""}, overflow ${s.overflow}.`,
+  `- **Rytm strony:** ${D.rytm || "?"} klatek na sekundę.`,
+  `- **Biblioteki widoczne na stronie:** ${bib.map(([k, v]) => k + (v === true ? "" : " " + v)).join(", ") || "żadna"}.`,
+  `- **Ślady w skryptach** (nazwa w kodzie nie dowodzi użycia): ${Object.entries(slady).map(([k, v]) => `${k} (${v.slice(0, 2).join(", ")}${v.length > 2 ? ` i ${v.length - 2} innych` : ""})`).join(", ") || "brak"}.`,
+  `- **Mapy źródeł:** ${D.pliki.filter((p) => p.mapaZrodel).slice(0, 6).map((p) => `${p.plik} → ${p.mapaZrodel}`).join(", ") || "brak wskazań"}.`, "",
+  "## Płótna i WebGL", ""];
+if (cap) {
+  m.push(`${cap.plotna.length} płócien (w zwykłym DOM widać ${s.dom ? s.dom.canvas : "?"}), ${cap.programs.length} programów, ${cap.shaders.length} shaderów, workerów: ${cap.workery.length}, shadow DOM: ${cap.shadow}.`);
+  for (const p of cap.plotna.slice(0, 12)) m.push(`- ${p.typ}, ${p.w}×${p.h}, ${p.naStronie ? "na stronie" : "poza stroną"}${p.shadowDom ? ", w shadow DOM" : ""}, wątek: ${p.watek}${p.klasa ? `, „${p.klasa}”` : ""}`);
+  if (cap.plotna.some((p) => p.watek === "worker")) m.push("- Uwaga: płótno rysuje worker, jego shaderów nie widać. Szukaj ich w skryptach.");
+  const top = cap.programs.map((p, i) => ({ i, d: p.draws })).sort((a, b) => b.d - a.d).slice(0, 15).filter((p) => p.d);
+  if (top.length) m.push("", "Najczęściej rysujące programy (pełny kod w shadery.glsl.txt):", ...top.map((p) => `- PROGRAM ${p.i}: ${p.d} rysowań, uniformy: ${Object.keys(cap.uniforms).filter((k) => k.startsWith(p.i + ":")).map((k) => k.split(":")[1]).slice(0, 14).join(", ")}`));
+}
+m.push("", "## Animacje CSS i WAAPI zauważone w czasie wizyty", "", ...(D.css.length ? D.css.slice(0, 25).map((a) => `- ${a.typ} „${a.nazwa || "bez nazwy"}”: ${Math.round(a.ms)} ms, ${a.krzywa}, opóźnienie ${Math.round(a.opoznienie || 0)} ms, ${a.ile} razy`) : ["Brak: ruch robi skrypt albo WebGL."]));
+m.push("", "## Klikalne elementy (pozycje w dokumencie)", "", ...(s.klikalne || []).slice(0, 40).map((e) => `- ${e.tag} „${e.tekst}” .${e.klasa.split(" ").slice(0, 3).join(".")} x${e.x} y${e.y} ${e.w}×${e.h}`));
+m.push("", "## Sekcje", "", ...(s.sekcje || []).map((e) => `- ${e.tag} .${e.klasa.split(" ").slice(0, 3).join(".")} y${e.y} wysokość ${e.h}: ${e.tekst}`));
+m.push("", "## Przypięte elementy", "", ...(s.przypiete || []).map((e) => `- ${e.pozycja} ${e.tag} .${e.klasa.split(" ").slice(0, 3).join(".")} ${e.w}×${e.h}`));
+m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u));
+m.push("", "## Pobrane pliki", "", ...D.pliki.slice().sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 40).map((p) => `- ${p.plik || "nie pobrano"} (${p.kb === null ? "?" : p.kb + " kB"}) ${p.url.slice(0, 140)}`));
+m.push("", "Inne zasoby: " + (Object.entries(D.inne).map(([k, v]) => `${k} × ${v.ile}`).join(", ") || "brak") + " (adresy w dane.json).");
+m.push("", `## Klatki na planszy (${kol} w wierszu)`, "", ...D.klatki.map((k, i) => `${i + 1}. ${k.plik}: ${k.opis}, y=${k.y}`));
+if (D.bledy.length) m.push("", "## Błędy", "", ...D.bledy.map((b) => "- " + b));
+fs.writeFileSync(path.join(OUT, "ROZPOZNANIE.md"), m.join("\n") + "\n");
+console.log(`Gotowe: ${ukosnik(path.join(OUT, "ROZPOZNANIE.md"))} (klatek ${D.klatki.length}, skryptów i stylów ${D.pliki.length}, programów WebGL ${cap ? cap.programs.length : 0}${D.bledy.length ? ", błędów " + D.bledy.length : ""})`);

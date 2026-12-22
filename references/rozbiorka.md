@@ -3,7 +3,7 @@
 Wchodzisz na stronę jak człowiek, nagrywasz jej animacje, przechwytujesz kod, który je rysuje, i oddajesz
 spis animacji gotowy do raportu. Na tym etapie komponentów nie budujesz, tylko je proponujesz.
 
-Spis treści: co oddajesz · narzędzia i pułapki · przebieg · format `animacje.json` · format `site.json` ·
+Spis treści: co oddajesz · narzędzia i pułapki · przebieg · wejścia wymagające gestu · format `animacje.json` · format `site.json` ·
 znak rozpoznawczy · propozycje komponentów.
 
 Oznaczenia: `SKILL` to folder tego skilla, `ROOT` to folder strony w bibliotece (`<biblioteka>/<strona>/`),
@@ -36,17 +36,24 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 - Skrypty zapisuj do plików i uruchamiaj przez `run`. Wklejanie długiego JS w wierszu poleceń psuje cudzysłowy.
 - Windows: w skryptach i w ścieżkach dla ffmpeg pisz ukośniki w prawo (`C:/Users/…/a1.webm`), adresy plików
   mają postać `file:///C:/…`. Komendy z tego dokumentu działają bez zmian w Git Bash.
-- Wzór scenariusza: `SKILL/scripts/scenariusz-wzor.js`. Wspólny początek: `SKILL/scripts/hook.js`, doklejany przed
-  scenariuszem (`cat hook.js scenariusz.js > run.js`; bez niego skrypt pada na `sleep is not defined`). `await page.evaluateOnNewDocument(HOOK)` przed `page.goto` przechwytuje każdy shader, wartości
-  uniformów i liczbę rysowań na program. Wynik czytasz z `window.__cap` (`shaders`, `programs`, `uniforms`, `frames`, `tex`).
+- Wzór scenariusza: `SKILL/scripts/scenariusz-wzor.js`. Wspólny początek `SKILL/scripts/hook.js` dokleja `nagraj.mjs`.
+  Gdy uruchamiasz skrypt sam przez `przegladarka.mjs`, doklej go ręcznie (`cat hook.js scenariusz.js > run.js`; bez niego
+  skrypt pada na `sleep is not defined`). `await page.evaluateOnNewDocument(HOOK)` przed `page.goto` przechwytuje
+  shadery, uniformy, macierze i liczbę rysowań na program. Wynik czytasz z `window.__cap`: `shaders`, `programs`,
+  `uniforms` (`last`, `min`, `max`; dla macierzy 4×4 zakres dotyczy przesunięcia), `kamera` (macierz widoku w czasie razem
+  z `scrollY`: trasa kamery), `plotna` (też te w zamkniętym shadow DOM, których `querySelectorAll` nie widzi), `workery`, `tex`.
 - Animacje CSS: sesja CDP z `Animation.enable` i nasłuch `Animation.animationStarted` (nazwa, typ, czas, krzywa,
   opóźnienie, `backendNodeId` → `DOM.describeNode`). Jeśli przy najazdach nie ma zdarzeń CSS, ruch robi skrypt
   (np. GSAP): zapisz to wprost.
-- Nagrywanie: `const rec = await page.screencast({ path: "…/x.webm" }); … await rec.stop();`
-  Plik webm jest ogromny (ok. 700 MB na minutę), więc od razu konwertuj i kasuj:
-  `ffmpeg -v error -y -i x.webm -c:v libx264 -crf 20 -preset fast -pix_fmt yuv420p -an x.mp4`.
-  Jedno nagranie na scenariusz, do ok. 60 s. Znaczniki czasu rób przez `mark("nazwa")`.
-  Ruch myszy podczas nagrywania jest wolny (ok. 50 ms na krok): planuj mniej kroków.
+- Nagrywanie: zawsze `node SKILL/scripts/nagraj.mjs scenariusz.js wynik.mp4 --browser NAZWA`, nigdy `page.screencast` na własną
+  rękę. Skrypt czeka w kolejce wspólnej dla wszystkich sesji na komputerze (naraz najwyżej dwa nagrania, przy większej
+  liczbie film wychodzi poszarpany), zamienia webm (ok. 700 MB na minutę) na mp4 i ocenia płynność. W scenariuszu:
+  `nagranie.start(page)`, `nagranie.przewijaj(page, { dy, kroki, ms })`, `nagranie.mysz(page, punkty, ms)`, `nagranie.stop()`.
+  Jedno nagranie na scenariusz, do 60 s. Znaczniki czasu: `mark("nazwa")`, wracają w polu `marks`; sekunda filmu to
+  `t` znacznika minus `t` znacznika `nagranie-start`.
+- Wynik `"plynne": false` (kod wyjścia 3) oznacza, że z tego filmu nie robisz klipu: przeczytaj `powody` i nagraj jeszcze
+  raz, najwyżej dwa razy. Jeśli strona sama z siebie rysuje mniej niż 20 klatek na sekundę, zapisz to w `PROPOZYCJE.md`.
+- Czekanie w kolejce liczy się do limitu czasu Twojego narzędzia do poleceń: ustaw 10 minut albo uruchamiaj w tle.
 - Okno 1440×900 (`page.setViewport`). WebGL działa w trybie headless.
 - Zrzuty: `page.screenshot({ path })` zawsze całego okna (opcja `clip` liczy współrzędne od góry dokumentu
   i daje błędne kadry). Zrzut oglądasz narzędziem do czytania obrazów.
@@ -55,7 +62,6 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 - Klip do raportu:
   `ffmpeg -v error -y -ss START -t CZAS -i x.mp4 -vf "hqdn3d=3:3:6:6,scale=720:-2" -r 30 -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart -an ROOT/klipy/NN-slug.mp4`
   Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:240:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
-- Gdy kilka rozbiórek chodzi naraz na jednej maszynie, nagranie bywa poszarpane: nagraj fragment jeszcze raz.
 - `saveFile(nazwa, dane)` w skrypcie zapisuje do wspólnego `~/.dev-browser/v1/tmp/`, nie do ROBOCZY, i nie
   przyjmuje ścieżek. Nadawaj plikom nazwy z przedrostkiem strony (`locomotive-cap.json`) i przenieś je potem
   do ROBOCZY, inaczej równoległe rozbiórki nadpiszą sobie wyniki.
@@ -65,10 +71,12 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 
 ## Przebieg
 
-1. **Rozpoznanie.** Wejdź, odczekaj, zrób zrzut. Ustal: bramki (ekran „Enter”, loader, baner cookies: zamknij
-   albo odrzuć), elementy klikalne z pozycjami i klasami, podstrony z nawigacji, czy dokument się przewija
-   (`scrollHeight`) czy przewijanie jest udawane (zdarzenia kółka), biblioteki (zmienne globalne typu
-   `__THREE__`, `gsapVersions`, adresy skryptów).
+1. **Rozpoznanie.** Jedno polecenie zamiast ręcznego składania:
+   `node SKILL/scripts/rozpoznanie.mjs https://… ROBOCZY --browser NAZWA`. Przeczytaj `ROBOCZY/rozpoznanie/ROZPOZNANIE.md`
+   i obejrzyj `plansza.jpg`. Masz tam: ekran wejścia, baner i bramkę, sposób przewijania, biblioteki, pobrane skrypty
+   i style, mapy źródeł, płótna, programy WebGL, animacje CSS, elementy klikalne, przypięte i podstrony.
+   Dopiero z tego układaj scenariusze nagrań. Plików `shadery.glsl.txt` i dużych skryptów nie czytaj w całości, przeszukuj je.
+   Jeśli klatki pokazują, że strona dalej stoi na ekranie wejścia, patrz „Wejścia wymagające gestu”.
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
    podstronami przez kliknięcie w nawigację, 2 do 4 podstron.
@@ -79,14 +87,29 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    nie wpisujesz jako faktu.
 4. **Kod.** Zrzuć `window.__cap` ze wszystkich podstron, przypisz programom role (po nazwach uniformów i po tym,
    gdzie rysują), wypisz wartości parametrów. Dla HTML/CSS: czasy, krzywe, reguły.
-   Na stronie bez WebGL (albo z ruchem sterowanym skryptem) pobierz główny skrypt i arkusz stylów (`curl`)
-   i poszukaj w nich logiki animacji: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
+   Na stronie bez WebGL (albo z ruchem sterowanym skryptem) poszukaj logiki animacji w skryptach i stylach
+   pobranych przez rozpoznanie (`ROBOCZY/rozpoznanie/skrypty/`, `style/`): często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
    wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
    bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Samego kodu nie przepisujesz,
    komponent powstaje od zera.
 5. **Klipy.** Jeden na animację, numer w nazwie zgodny ze spisem.
 6. **Spis, opis strony, mapa.** Zapisz `animacje.json` i `site.json`, wytnij klatki mapy.
 7. **Kontrola.** `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>` i popraw wszystkie błędy.
+
+## Wejścia wymagające gestu
+
+Niektóre strony wpuszczają dopiero po geście: kliknięciu, narysowaniu koła, przytrzymaniu, kilku trafieniach w obiekt.
+Najpierw zobacz na klatkach, o co strona prosi, potem zapisz gest w małym pliku i powtórz rozpoznanie:
+
+```bash
+echo 'await kolo(page, { x: 720, y: 450, r: 250 });' > ROBOCZY/wejscie.js
+node SKILL/scripts/rozpoznanie.mjs https://… ROBOCZY --browser NAZWA --wejscie ROBOCZY/wejscie.js
+```
+
+Gotowe funkcje z `hook.js`: `baner(page)`, `bramka(page)` („Enter”, „Start”, „bez dźwięku”), `klik(page, "^wzór tekstu$")`,
+`kolo(page, { x, y, r, razy })`. Resztę piszesz zwykłym `page.mouse`. Te same linie wstawiasz potem do scenariuszy nagrań.
+Długi loader: `--czekaj 20`. Strona, która w tle pokazuje pusty ekran, bywa w porządku w widocznym oknie (`--okno`).
+Captcha, logowanie i płatna treść to nie jest wejście wymagające gestu: tam kończysz i zgłaszasz to prowadzącemu.
 
 ## Format `animacje.json`
 

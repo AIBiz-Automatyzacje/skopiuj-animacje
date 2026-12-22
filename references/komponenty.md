@@ -69,7 +69,8 @@ if (!document.getElementById("abc-style")) {
 }
 ```
 
-Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!important`. To, co musi wygrać
+Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!important`. Styl bez `:where()` to błąd
+w `sprawdz.py`, nie uwaga. To, co musi wygrać
 (transformacja liczona co klatkę), ustawiasz stylem inline na elemencie.
 
 ### Sceny sterowane przewijaniem
@@ -139,8 +140,12 @@ console.log(JSON.stringify({ errs }));
   (`performance.now()` w pętli) i napisz wprost, czego nie widziałeś.
 - Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie wyłącznie według swojego bloku
   „Użycie” (bez podglądania pokazu). Jeśli to nie wystarcza, popraw blok albo komentarz.
+- Zestaw pokaz z oryginałem na jednej planszy:
+  `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <UNIKALNA-NAZWA> --tylko <slug>`.
+  Pokaz, który czeka na kliknięcie, przeciąganie albo kółko, dostaje kroki w `ROBOCZY/ruch-<partia>.json` (format na górze
+  skryptu, opcja `--ruch`), tak żeby zrzuty pokazały ten sam moment animacji co klip. Oddaj ten plik prowadzącemu.
 - Poprawiasz w pętli, aż uczciwie dasz co najmniej 8/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
-  napisz, co blokuje, zamiast zawyżać ocenę.
+  napisz, co blokuje, zamiast zawyżać ocenę. Te same plansze ogląda potem prowadzący i wystawia własną ocenę.
 - Na koniec `node SKILL/scripts/przegladarka.mjs stop <UNIKALNA-NAZWA>`.
 
 ## Co zwracasz na koniec
