@@ -123,14 +123,15 @@ dopiero potem zapisuj nowe pliki.
 
 ### Praca z sesjami pomocniczymi
 
-Jeśli masz narzędzie do uruchamiania subagentów, główna rozmowa tylko prowadzi, a robotę wykonują sesje
-pomocnicze na najmocniejszym dostępnym modelu: jedna na etap 1, dwie równolegle na etap 3 (partia A: interfejs
-w HTML/CSS/JS, partia B: canvas i WebGL). Każda dostaje ścieżkę do swojego pliku z `references/`, folder strony,
-folder roboczy, unikalną nazwę przeglądarki i listę slugów. Po etapie 1 sprawdź, że każdy proponowany slug
-trafił do którejś partii: slug bez partii to komponent, którego nikt nie zbuduje, a bywa nim właśnie
-najważniejsza animacja.
+Przy **pełnej rozbiórce**, jeśli masz narzędzie do uruchamiania subagentów, zleć im etapy 1 i 3, bo nagrania
+i kod oryginału zapchałyby główną rozmowę: jeden subagent na etap 1, dwa równolegle na etap 3 (partia A: interfejs
+w HTML/CSS/JS, partia B: canvas i WebGL), na najmocniejszym dostępnym modelu. Każdy dostaje ścieżkę do swojego
+pliku z `references/`, folder strony, folder roboczy, unikalną nazwę przeglądarki i listę slugów. Ich pracy nie
+powtarzasz. Po etapie 1 sprawdź tylko, że każdy proponowany slug trafił do którejś partii: slug bez partii to
+komponent, którego nikt nie zbuduje, a bywa nim właśnie najważniejsza animacja.
 
-Bez subagentów robisz etapy po kolei sam. Wtedy tym bardziej zacznij od szybkiej rozbiórki.
+**Szybką rozbiórkę** robisz sam, etap po etapie. Tak samo pełną, gdy nie masz subagentów; wtedy tym bardziej
+zacznij od szybkiej.
 
 ### Co mówisz na koniec
 
