@@ -67,13 +67,13 @@ def check(folder: Path, vocab: list) -> tuple:
                 warn.append(f"{tag}: w polu „{key}” jest półpauza albo długi myślnik, przepisz zdanie")
         slug = a.get("komponent")
         if slug:
+            if a.get("wyrozniony"):
+                featured.append(a["wyrozniony"])
             src, demo = komp / f"{slug}.js", komp / f"{slug}.demo.html"
             if not src.exists() or not demo.exists():
                 err.append(f"{tag}: zapowiedziany komponent „{slug}” nie ma pary plików .js i .demo.html. Zbuduj go albo ustaw „komponent”: null")
                 continue
             code = src.read_text(encoding="utf-8")
-            if a.get("wyrozniony"):
-                featured.append(a["wyrozniony"])
             if "Użycie:" not in code[:3000]:
                 err.append(f"{slug}.js: w komentarzu na górze brakuje bloku „Użycie:”")
             if "destroy" not in code:

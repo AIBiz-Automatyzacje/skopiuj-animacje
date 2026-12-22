@@ -61,6 +61,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   Zbliżenie: dodaj `crop=szer:wys:x:y` przed `scale`. Nie zakładaj filtra `drawtext`, wiele kompilacji ffmpeg go nie ma.
 - Klip do raportu:
   `ffmpeg -v error -y -ss START -t CZAS -i x.mp4 -vf "hqdn3d=3:3:6:6,scale=720:-2" -r 30 -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart -an ROOT/klipy/NN-slug.mp4`
+  Długi odcinek przewijania przyspiesz, żeby zmieścił się w 10 s: `setpts=PTS/1.8` na początku `-vf`.
   Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:240:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
 - `saveFile(nazwa, dane)` w skrypcie zapisuje do wspólnego `~/.dev-browser/v1/tmp/`, nie do ROBOCZY, i nie
   przyjmuje ścieżek. Nadawaj plikom nazwy z przedrostkiem strony (`locomotive-cap.json`) i przenieś je potem

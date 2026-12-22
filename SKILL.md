@@ -119,7 +119,8 @@ dopiero potem zapisuj nowe pliki.
    `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (z `--ruch`, gdy pokazy czekają na gest).
    Obejrzyj każdą planszę sam, także gdy komponenty budowali subagenci: autor widzi, co chciał zrobić, a nie co wyszło.
    Każdemu komponentowi dajesz własną ocenę od 1 do 10 za wygląd i mechanizm. Poniżej 8 wraca do poprawki z opisem
-   konkretnej różnicy. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
+   konkretnej różnicy. Plansza jest mała, więc komponenty wyróżnione i wszystkie na WebGL obejrzyj też na zrzucie w pełnym
+   oknie. Sprawdź, czy w pokazach nie ma logo, nadruków ani nazw podobnych do oryginału. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
    Potem `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
 5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
 6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), jeden duży
@@ -133,6 +134,13 @@ w HTML/CSS/JS, partia B: canvas i WebGL), na najmocniejszym dostępnym modelu. K
 pliku z `references/`, folder strony, folder roboczy, unikalną nazwę przeglądarki i listę slugów. Ich pracy nie
 powtarzasz. Po etapie 1 sprawdź tylko, że każdy proponowany slug trafił do którejś partii: slug bez partii to
 komponent, którego nikt nie zbuduje, a bywa nim właśnie najważniejsza animacja.
+
+Przy stronie z wieloma scenami 3D partię B dziel na dwóch subagentów (razem trzech w etapie 3): jeden autor
+jedenastu scen WebGL wyznaczał u nas czas całej rozbiórki.
+
+W instrukcji dla każdego subagenta zapisz: niczego nie kasuj w trakcie pracy. Polecenie z `rm`, zwłaszcza razem z długim
+blokiem `<<`, wywołuje pytanie o zgodę i zatrzymuje całą sesję w tle. Pliki robocze nadpisujesz (`ffmpeg -y`), a skrypty
+zapisujesz narzędziem do zapisu plików i uruchamiasz osobnym krótkim poleceniem.
 
 Etap 4 zostaje w głównej rozmowie: to Ty oglądasz plansze i odsyłasz komponenty do poprawki (temu samemu
 subagentowi, bo zna już oryginał).

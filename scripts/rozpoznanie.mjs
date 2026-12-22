@@ -100,16 +100,18 @@ try {
   const y1 = await page.evaluate(() => window.scrollY);
   D.przewijanie = y1 > y0 ? "prawdziwe (dokument się przewija)" : "udawane albo zablokowane (scrollY stoi, strona może liczyć zdarzenia kółka)";
   const h = Math.max(0, (await page.evaluate(() => document.documentElement.scrollHeight)) - 900);
-  const naKlatke = y1 > y0 ? Math.max(300, h / KLATEK) : 900;
-  let stoi = 0;
+  // Strona z wygładzanym przewijaniem przejeżdża mniej, niż kręci kółko: brakującą drogę rozkładamy na pozostałe klatki.
+  let stoi = 0, skutek = 1;
   for (let k = 0; k < KLATEK && stoi < 2; k++) {
-    const przed = await page.evaluate(() => window.scrollY), razy = Math.ceil(naKlatke / 300);
+    const przed = await page.evaluate(() => window.scrollY);
+    const cel = y1 > y0 ? Math.max(300, (h - przed) / (KLATEK - k)) : 900, naKlatke = Math.min(cel / skutek, cel * 4), razy = Math.ceil(naKlatke / 300);
     for (let i = 0; i < razy; i++) { await page.mouse.wheel({ deltaY: naKlatke / razy }); await sleep(40); }
     await sleep(650);
     const po = await page.evaluate(() => window.scrollY);
-    if (y1 > y0) stoi = po <= przed ? stoi + 1 : 0;
+    if (y1 > y0) { stoi = po <= przed ? stoi + 1 : 0; if (po > przed && po < h - 5) skutek = Math.max(0.25, Math.min(1.5, (skutek + (po - przed) / naKlatke) / 2)); }
     if (!stoi) await zrzut("przewinięcie " + (k + 1));
   }
+  D.koniecY = await page.evaluate(() => Math.round(window.scrollY));
   D.wysokoscPo = await page.evaluate(() => document.documentElement.scrollHeight);
   D.cap = await page.evaluate(() => window.__cap || null);
   D.rytm = await page.evaluate(() => { const t = (window.__rytm || { t: [] }).t.slice(-600); return t.length > 1 ? +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1) : null; });
@@ -202,6 +204,7 @@ m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u));
 m.push("", "## Pobrane pliki", "", ...D.pliki.slice().sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 40).map((p) => `- ${p.plik || "nie pobrano"} (${p.kb === null ? "?" : p.kb + " kB"}) ${p.url.slice(0, 140)}`));
 m.push("", "Inne zasoby: " + (Object.entries(D.inne).map(([k, v]) => `${k} × ${v.ile}`).join(", ") || "brak") + " (adresy w dane.json).");
 m.push("", `## Klatki na planszy (${kol} w wierszu)`, "", ...D.klatki.map((k, i) => `${i + 1}. ${k.plik}: ${k.opis}, y=${k.y}`));
+if (/^prawdziwe/.test(D.przewijanie || "") && D.koniecY < (D.wysokoscPo || 0) - 1800) m.push("", `**Uwaga: klatki nie dojechały do końca strony** (y=${D.koniecY} z ${D.wysokoscPo}). Resztę obejrzyj osobno albo zwiększ --klatek.`);
 if (D.bledy.length) m.push("", "## Błędy", "", ...D.bledy.map((b) => "- " + b));
 fs.writeFileSync(path.join(OUT, "ROZPOZNANIE.md"), m.join("\n") + "\n");
 console.log(`Gotowe: ${ukosnik(path.join(OUT, "ROZPOZNANIE.md"))} (klatek ${D.klatki.length}, skryptów i stylów ${D.pliki.length}, programów WebGL ${cap ? cap.programs.length : 0}${D.bledy.length ? ", błędów " + D.bledy.length : ""})`);

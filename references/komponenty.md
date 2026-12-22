@@ -105,6 +105,7 @@ w `sprawdz.py`, nie uwaga. To, co musi wygrać
 - Efekt świetlny (szkło, poświata, cząsteczki) pokazujesz na ciemnej karcie `#141414` leżącej na papierze.
   Tło całej strony pokazu zostaje jasne.
 - Treść po polsku, krótka, wymyślona na potrzeby pokazu (to wypełniacz, nie treść oryginału).
+  Żadnych znaków, nadruków ani nazw podobnych do oryginału, także na rysowanych przedmiotach.
   Jedna odręczna podpowiedź mówi, co zrobić (ruszyć myszą, kliknąć, przewinąć).
 - Obrazy do pokazu generujesz proceduralnie w samym demo (canvas albo SVG): „plakaty” w palecie pokazu z wielkimi
   cyframi lub słowami, rastrem z kropek, kratką. Sam komponent ma przyjmować obrazy użytkownika.
@@ -115,7 +116,7 @@ w `sprawdz.py`, nie uwaga. To, co musi wygrać
 ## Testowanie (obowiązkowe)
 
 Skrypt zapisujesz do pliku i uruchamiasz:
-`node SKILL/scripts/przegladarka.mjs run /pelna/sciezka/t.js` --browser <UNIKALNA-NAZWA> --timeout 60
+`node SKILL/scripts/przegladarka.mjs run /pelna/sciezka/t.js --browser <UNIKALNA-NAZWA> --timeout 60`
 
 ```js
 const page = await browser.getPage("t");
