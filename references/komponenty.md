@@ -70,7 +70,7 @@ if (!document.getElementById("abc-style")) {
 ```
 
 Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!important`. Styl bez `:where()` to błąd
-w `sprawdz.py`, nie uwaga. To, co musi wygrać
+w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia (np. `data-uses`), a usuwa go dopiero ostatnie `destroy()`. To, co musi wygrać
 (transformacja liczona co klatkę), ustawiasz stylem inline na elemencie.
 
 ### Sceny sterowane przewijaniem
@@ -110,6 +110,12 @@ w `sprawdz.py`, nie uwaga. To, co musi wygrać
 - Obrazy do pokazu generujesz proceduralnie w samym demo (canvas albo SVG): „plakaty” w palecie pokazu z wielkimi
   cyframi lub słowami, rastrem z kropek, kratką. Sam komponent ma przyjmować obrazy użytkownika.
 - Demo startuje samo i od razu coś pokazuje, a potem reaguje na użytkownika.
+- Animację zależną od przewijania steruje w pokazie suwak `input type="range"`, a gdy nikt go nie rusza, pętla automatyczna.
+  Pętlę zatrzymuje `pointerdown`, nie samo `input`: kliknięcie w uchwyt nie wysyła `input` i pętla jechałaby dalej.
+- Reguły `@media` widzą szerokość ramki pokazu (560 px), więc układ „na telefon” włącza się w małym pokazie. Mierz szerokość
+  własnego elementu albo nadpisz regułę w pokazie.
+- Ilustracje rysuj jako SVG z fakturą i światłem (`feTurbulence`, `feDiffuseLighting`, gradienty) w data URI:
+  wyglądają dużo lepiej niż płaskie kształty i działają z dysku.
 - Demo nie przechwytuje kółka myszy, dopóki użytkownik w nie nie kliknie (raport musi dać się przewijać).
   Animację zależną od przewijania pokaż pętlą automatyczną, suwakiem albo przeciąganiem.
 
@@ -137,6 +143,9 @@ console.log(JSON.stringify({ errs }));
   (kilka zrzutów w trakcie animacji), `node --check` na pliku, a wynik zestawiasz z klatkami oryginału.
 - Komponent przewijany sprawdź dodatkowo na pełnoekranowej stronie próbnej z prawdziwym przewijaniem
   (zapisanej w ROBOCZY): seria zrzutów co kilka procent trasy obok klatek oryginału.
+- Komponent na WebGL przechodzi jeszcze cztery próby: brak WebGL (`getContext` zwraca `null`: układ zapasowy ma być czytelny,
+  a nie pusty), utrata i powrót kontekstu (`WEBGL_lose_context`), pętla stojąca poza ekranem, brak płótna po `destroy()`.
+- Bryłę 3D dopasuj do oryginału światłem, nie tylko kształtem: porównaj jasność tych samych miejsc na kilkunastu klatkach.
 - Zrzut pokazuje pojedynczą chwilę. Płynności ruchu z niego nie ocenisz, więc zmierz czas klatki
   (`performance.now()` w pętli) i napisz wprost, czego nie widziałeś.
 - Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie wyłącznie według swojego bloku

@@ -62,7 +62,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 - Klip do raportu:
   `ffmpeg -v error -y -ss START -t CZAS -i x.mp4 -vf "hqdn3d=3:3:6:6,scale=720:-2" -r 30 -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart -an ROOT/klipy/NN-slug.mp4`
   Długi odcinek przewijania przyspiesz, żeby zmieścił się w 10 s: `setpts=PTS/1.8` na początku `-vf`.
-  Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:240:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
+  Kadr zostaw w proporcjach 16:10, takich jak pokaz, inaczej na planszy porównania są czarne pasy.
+  Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:312:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
 - `saveFile(nazwa, dane)` w skrypcie zapisuje do wspólnego `~/.dev-browser/v1/tmp/`, nie do ROBOCZY, i nie
   przyjmuje ścieżek. Nadawaj plikom nazwy z przedrostkiem strony (`locomotive-cap.json`) i przenieś je potem
   do ROBOCZY, inaczej równoległe rozbiórki nadpiszą sobie wyniki.
@@ -89,7 +90,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 4. **Kod.** Zrzuć `window.__cap` ze wszystkich podstron, przypisz programom role (po nazwach uniformów i po tym,
    gdzie rysują), wypisz wartości parametrów. Dla HTML/CSS: czasy, krzywe, reguły.
    Na stronie bez WebGL (albo z ruchem sterowanym skryptem) poszukaj logiki animacji w skryptach i stylach
-   pobranych przez rozpoznanie (`ROBOCZY/rozpoznanie/skrypty/`, `style/`): często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
+   pobranych przez rozpoznanie (`ROBOCZY/rozpoznanie/skrypty/`, `style/`). Zminifikowany plik potnij na linie po `;` i `class `: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
    wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
    bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Samego kodu nie przepisujesz,
    komponent powstaje od zera.
@@ -125,6 +126,7 @@ tylko dla mniejszej liczby animacji; `zrodla/` mogą wtedy zawierać sam wyciąg
  "parametry": "Konkretne wartości odczytane z oryginału: czasy, krzywe, kolory, rozmiary, liczby."}
 ```
 
+- Efektów jest więcej niż 22: łącz pokrewne w jeden komponent z opcjami, a resztę wypisz w `PROPOZYCJE.md` jako „poza limitem”.
 - `nr` rosnąco od 1, `klip` bez rozszerzenia.
 - `komponent`: proponowany slug (małe litery, myślniki, bez znaków diakrytycznych) dla animacji, którą da się
   odbudować jako samodzielny komponent bez cudzych zasobów (modeli 3D, zdjęć, krojów); inaczej `null`.

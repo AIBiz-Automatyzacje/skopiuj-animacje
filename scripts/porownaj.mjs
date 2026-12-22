@@ -9,7 +9,10 @@
 // Domyślnie pokaz dostaje dwa zrzuty w spoczynku i cztery podczas ruchu myszy. Pokaz, który czeka na kliknięcie,
 // przeciąganie albo kółko, opisujesz w ruch.json (x i y w procentach okna, najwyżej 6 zrzutów):
 //   { "stos-kart": [["zrzut"], ["ciagnij", 50, 50, 20, 50], ["zrzut"], ["czekaj", 400], ["zrzut"]],
-//     "menu": [["mysz", 10, 10], ["klik", 90, 8], ["czekaj", 300], ["zrzut"], ["kolko", 240], ["zrzut"]] }
+//     "menu": [["mysz", 10, 10], ["klik", 90, 8], ["czekaj", 300], ["zrzut"], ["kolko", 240], ["zrzut"]],
+//     "kora": [["suwak", 0.2], ["zrzut"], ["suwak", 0.6], ["zrzut"]],      suwak pokazu (input type=range) na 0 do 1
+//     "loader": [["o", 600], ["zrzut"], ["o", 2150], ["zrzut"]] }           czas w ms od załadowania pokazu
+// --ruch przyjmuje kilka plików po przecinku (partia A i B).
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,7 +23,7 @@ const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
 const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), "porownanie");
 const anim = JSON.parse(fs.readFileSync(path.join(ROOT, "animacje.json"), "utf8"));
-const ruch = o.ruch ? JSON.parse(fs.readFileSync(o.ruch, "utf8")) : {};
+const ruch = Object.assign({}, ...(o.ruch ? o.ruch.split(",").map((p) => JSON.parse(fs.readFileSync(p.trim(), "utf8"))) : []));
 const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim()).filter(Boolean);
 const jest = (a) => fs.existsSync(path.join(ROOT, "komponenty", a.komponent + ".demo.html")) && fs.existsSync(path.join(ROOT, "klipy", a.klip + ".mp4"));
 const lista = anim.filter((a) => a.komponent && (!tylko || tylko.includes(a.komponent)));
@@ -45,11 +48,26 @@ for (const z of ${JSON.stringify(zadania)}) {
   try {
     await page.mouse.move(2, 2);
     await page.goto(z.url, { waitUntil: "load", timeout: 20000 });
+    const start = Date.now();
     if (z.ruch) {
-      await sleep(400);
+      if (z.ruch[0] && z.ruch[0][0] !== "o") await sleep(400);
       for (const [co, ...a] of z.ruch) {
         if (co === "zrzut") await zrzut();
         else if (co === "czekaj") await sleep(Math.min(5000, a[0]));
+        else if (co === "o") await sleep(Math.max(0, Math.min(20000, a[0]) - (Date.now() - start)));
+        else if (co === "suwak") {
+          const ok = await page.evaluate((v) => {
+            const e = document.querySelector("input[type=range]");
+            if (!e) return false;
+            const min = Number(e.min || 0), max = Number(e.max || 100);
+            e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); // zatrzymuje pętlę pokazu
+            e.value = String(min + (max - min) * v);
+            e.dispatchEvent(new Event("input", { bubbles: true }));
+            return true;
+          }, a[0]);
+          if (!ok) errs.push("ruch.json: pokaz nie ma suwaka input type=range");
+          await sleep(350);
+        }
         else if (co === "mysz") await page.mouse.move(X(a[0]), Y(a[1]), { steps: 8 });
         else if (co === "klik") await page.mouse.click(X(a[0]), Y(a[1]));
         else if (co === "kolko") await page.mouse.wheel({ deltaY: a[0] });
