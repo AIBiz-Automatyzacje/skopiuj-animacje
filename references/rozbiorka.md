@@ -85,6 +85,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 - Klip do raportu:
   `ffmpeg -v error -y -ss START -t CZAS -i x.mp4 -vf "hqdn3d=3:3:6:6,scale=720:-2" -r 30 -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart -an ROOT/klipy/NN-slug.mp4`
   Cienkie linie 1 px (rysunek techniczny) giną przy tym filtrze: daj `hqdn3d=1.5:1.5:4:4` i `-crf 24`.
+  Szybko jadące zdjęcia ten filtr smuży (zostaje ślad poprzedniej klatki): wtedy bez `hqdn3d` i `-crf 23`.
   Długi odcinek przewijania przyspiesz, żeby zmieścił się w 10 s: `setpts=PTS/1.8` na początku `-vf`.
   Kadr zostaw w proporcjach 16:10, takich jak pokaz, inaczej na planszy porównania są czarne pasy.
   Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:312:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
@@ -107,6 +108,10 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Jeśli klatki pokazują, że strona dalej stoi na ekranie wejścia, patrz „Wejścia wymagające gestu”.
    Obejrzyj stronę także w oknie 390 × 844, gdy rozpoznanie wypisuje progi wąskiego okna: menu na telefon bywa osobną, efektowną
    animacją. Nagrywasz ją w oknie tuż poniżej progu, w proporcjach 16:10 (np. 760 × 475).
+   Bez progów w stylach strona może mieć osobny kod na telefon, wybierany po nagłówku przeglądarki (obys.agency). Wejdź wtedy z nagłówkiem
+   telefonu (`page.setUserAgent`, `isMobile: true, hasTouch: true`) i porównaj adresy skryptów. Nagranie zacznij po `goto`, potem
+   `page.reload()`: film zaczęty na pustej karcie ma zły kadr.
+   Plik `*.theatre-project-state*.json` w zasobach (Theatre.js) zawiera wszystkie klucze kamery i krzywe, dokładniej niż nagranie.
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
    podstronami przez kliknięcie w nawigację, 2 do 4 podstron.

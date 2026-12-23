@@ -51,7 +51,8 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
   obrazów ani nazw krojów.
 - Element użytkownika animujesz przez `element.animate()`, nie przez `transition` w stylach: własny `transition` wdrażającego
   (np. najazd na linki) po cichu wyłącza taki ruch. Skalę dawaj w tym samym `transform` co przesunięcie, bo osobna właściwość
-  `scale` działa wcześniej i element ucieka w bok.
+  `scale` działa wcześniej i element ucieka w bok. Ruch do `scaleX(0)` zaczynaj od tych samych funkcji co cel (`translateX(…) scaleX(…)`),
+  nie od `matrix(…)` z `getComputedStyle`: macierzy nieodwracalnej przeglądarka nie umie wymieszać i element przeskakuje.
 - Nie przechwytuje kółka myszy i sam niczego nie dosuwa. Strona z komponentem przewija się normalnie.
 - Gdy HTML nie spełnia wymagań (brak elementów z wymaganym atrybutem, za mało pozycji), komponent pisze
   jedno zrozumiałe `console.warn` zamiast milczeć. Wdrażający inaczej nie wie, czemu nic się nie dzieje.
@@ -138,7 +139,8 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
 - Suwak ma osobny pas u dołu w kolorze strony, a scena kończy się nad nim i liczy niższe okno. Suwak położony na scenie zasłaniał
   tekst w kilkunastu pokazach i był głównym powodem poprawek. Podpowiedź bez suwaka leży poza trasą bohatera.
 - Suwak na zerze pokazuje stan przed ruchem, a ruch zajmuje większość jego drogi. Pierwsza połowa suwaka, która nic nie zmienia,
-  albo efekt gotowy już na starcie wygląda jak usterka. Na zerze jest widać treść (napis, poprzednia sekcja), a nie gładki kolor, przy 0,14
+  albo efekt gotowy już na starcie wygląda jak usterka. Ruch z doganianiem (wykładniczy) przelicz nierówno na czas, bo inaczej ostatnie
+  15 do 30% suwaka stoi. Na zerze jest widać treść (napis, poprzednia sekcja), a nie gładki kolor, przy 0,14
   coś już wyraźnie się rusza, a na końcu żadna połowa ekranu nie zostaje pusta, nawet gdy oryginał kończy pustką. Przejdź osiem pozycji:
   0, 0,14, 0,28, 0,42, 0,56, 0,7, 0,85, 1.
 - Bohater efektu (znak na linii, kursor, przedmiot) jest widoczny już na zerze, a treść nie jest wtedy cała wyblakła: taki pokaz wygląda na
@@ -147,7 +149,7 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
   Sam znak na pustym tle nie mówi, co się wydarzy.
 - Karta albo przedmiot w locie mieści się nad pasem suwaka w każdej pozycji. Najprościej, gdy startuje z górnego rzędu.
 - Efekt, który rośnie z punktu, na zerze pokazuje mały początek, a nie od razu wielką plamę.
-- Krój tytułów obejrzyj z ą, ę, ł, ś, ż, zanim go wybierzesz: w grubym kroju z obwódką „ł” czyta się jak „t”. Napis z obwódką mniejszy
+- Krój tytułów obejrzyj z ą, ę, ł, ś, ż, zanim go wybierzesz: w grubym kroju z obwódką „ł” czyta się jak „t”, tak samo „ił” przy ciasnych odstępach („zapalił” jako „zapalit”). Napis z obwódką mniejszy
   niż ok. 40 px zlewa się w plamę, wtedy zwykły ciemny tekst. Znak zasłonięty do połowy (rok za kartami) ma być czytelny po widocznej części.
 - Obrazy z modelu 3D obejrzyj w pełnym oknie: kanciaste schodki na brzegu drogi albo wody, wygięte deski, kulki bez łodygi. Brzeg zasłoń trawą
   albo zaokrąglij siatkę. Renderuj w rozmiarze okna 1440 px, przedmiot od razu na przezroczystym tle.
@@ -159,6 +161,11 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
 - Efekt odsłaniania (dziura, mgła, wypalanie) od pierwszej chwili pokazuje swój brzeg, a przedmiot widać tylko tam, gdzie warstwa już zniknęła.
   Oderwane kawałki przedmiotu bez brzegu wyglądają jak błąd rysowania. Zmiana tła (dzień i noc) idzie razem ze zmianą tekstu.
 - Przy mieszaniu dwóch obrazów najpierw zrównaj ich tło, bo różnica odcienia zdradza brzeg. Brzeg oceniaj w powiększeniu (`porownaj.mjs --zostaw`).
+- Pełnoekranowe obrazy przewijane jeden pod drugim nie stykają się twardą linią: tło stoi, a obrazy podmieniają się w przenikaniu albo
+  krótkim przyciemnieniu. Panel z tekstem na rysunku nie ucina go prostokątem: rysunek zanika miękko przed panelem, a treść wchodzi dopiero,
+  gdy ma pod sobą czytelne tło.
+- Drobny podpis nie leży na wzorze (dywan, pierścień, faktura): przenieś go na gładkie miejsce albo przyciemnij tło.
+- Efekt konturów (kreda, szkic) na ciemnym obrazie gubi przedmioty z cienia: licz kontur z jasności po podniesieniu cieni.
 - Na styku dwóch elementów nie mogą leżeć dwa takie same kolory z palety (wstęga i doniczka, postać i karta): kształt znika.
 - Linie etykiet i podpisy przy obracanym przedmiocie sprawdź na całej trasie: przy części kątów punkty zaczepienia wypadają na jednej prostej
   i linie zlewają się w jedną.
@@ -211,12 +218,15 @@ console.log(JSON.stringify({ errs }));
 ```
 
 - Zrzuty zawsze całego okna (bez `clip`), oglądasz je jako obrazy. Kółko: `await page.mouse.wheel({ deltaY: 120 });`.
-- Sprawdzasz trzy rozmiary okna (1100×690, 755×472 jak ramka w raporcie i 560×350), brak błędów w konsoli, stan spoczynku i stan w ruchu
+- Sprawdzasz trzy rozmiary okna (1100×690, 755×472 jak ramka w raporcie i 560×350) oraz telefon (390×780), brak błędów w konsoli, stan spoczynku i stan w ruchu
   (kilka zrzutów w trakcie animacji), `node --check` na pliku, a wynik zestawiasz z klatkami oryginału.
 - Komponent przewijany sprawdź dodatkowo na pełnoekranowej stronie próbnej z prawdziwym przewijaniem
   (zapisanej w ROBOCZY): seria zrzutów co kilka procent trasy obok klatek oryginału.
 - Komponent na WebGL przechodzi jeszcze cztery próby: brak WebGL (`getContext` zwraca `null`: układ zapasowy ma być czytelny,
   a nie pusty), utrata i powrót kontekstu (`WEBGL_lose_context`), pętla stojąca poza ekranem, brak płótna po `destroy()`.
+- Układ zapasowy bez WebGL obejrzyj w oknie 1100 px: na małym arkuszu nie widać prostokąta wokół przedmiotu.
+- Zanim sięgniesz po WebGL, sprawdź, czy ten sam obraz daje CSS: szarość, kontrast, krycie i negatyw (`mix-blend-mode`) nie potrzebują płótna.
+- Przy ponad sześciu pokazach `porownaj.mjs` i `proba.mjs` dziel przez `--tylko`, każde uruchomienie z własnym folderem roboczym i przeglądarką.
 - Bryłę 3D dopasuj do oryginału światłem, nie tylko kształtem: porównaj jasność tych samych miejsc na kilkunastu klatkach.
 - Komponent, który zależy od `z-index` (przedmiot przed napisem), porównaj w zbliżeniu z oryginałem i ostrzeż w komentarzu: `transform` na
   elemencie nadrzędnym tworzy osobną warstwę i przedmiot ląduje pod tytułem.

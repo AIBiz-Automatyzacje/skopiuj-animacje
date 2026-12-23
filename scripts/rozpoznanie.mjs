@@ -184,6 +184,11 @@ for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.read
   const px = Math.round(Number(x[1]) * (x[2] === "px" ? 1 : 16));
   if (px >= 320 && px <= 1100) progi[px] = (progi[px] || 0) + 1;
 }
+// Style pisane od telefonu w górę mają same `min-width` (shopify.com): układ na telefon kończy się 1 px niżej.
+for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.readFileSync(path.join(OUT, "style", n), "utf8").matchAll(/@media[^{]*?(?:min-width\s*:|width\s*>=?)\s*([\d.]+)(px|r?em)/g)) {
+  const px = Math.round(Number(x[1]) * (x[2] === "px" ? 1 : 16)) - 1;
+  if (px >= 320 && px <= 1100) progi[px] = (progi[px] || 0) + 1;
+}
 
 // ---------- shadery i trasa kamery ----------
 const cap = D.cap;
