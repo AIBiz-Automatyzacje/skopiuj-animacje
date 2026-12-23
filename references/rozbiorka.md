@@ -57,6 +57,11 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 - Pole `uwagi` w wyniku czytaj także przy `"plynne": true`: mało różnych klatek przy ciągłym ruchu to poszarpany film, a film dłuższy
   od scenariusza ma rozciągnięty czas. Ciężką scenę nagraj w zwolnieniu (CDP `Animation.setPlaybackRate` 0.25, `video.playbackRate` 0.25,
   przewijanie cztery razy wolniej) i przyspiesz klip przez `setpts=PTS/4`.
+  Gdy ruch liczy skrypt, zwolnij cały zegar strony: przed startem podmień `performance.now`, `Date.now`, `requestAnimationFrame` i `setTimeout`
+  na wersje z mnożnikiem. Przy tempie 0 wstrzymaj też wywołania rAF, bo skrypty dzielą przez czas klatki. Rytm dla `nagraj.mjs` licz prawdziwym zegarem.
+- `evaluateOnNewDocument` zostaje w nazwanej karcie na stałe i stara wersja skryptu rusza pierwsza: po każdej poprawce daj nową nazwę karty.
+- Strona na webpacku albo Next.js: `self.webpackChunk_N_E.push([["szpieg"],{},(r)=>{window.__r=r}])` daje dostęp do jej modułów (GSAP, ScrollTrigger,
+  trasa kamery, wymiary modeli). W `goto` nie ma `waitUntil: "commit"`: rzuca błąd, a z `.catch` film nagrywa pustą stronę.
 - Stan pośredni najdokładniej oglądasz na zatrzymanej animacji: CSS przez `document.getAnimations()`, `pause()` i `currentTime`, GSAP przez
   `globalTimeline.timeScale(0.1)`. Gdy GSAP nie wisi w `window`, `import()` adresu modułu z `performance.getEntriesByType("resource")`
   zwraca tę samą instancję, także ScrollTrigger z `getAll()`.
@@ -97,6 +102,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    i obejrzyj `plansza.jpg`. Masz tam: ekran wejścia, baner i bramkę, sposób przewijania, biblioteki, pobrane skrypty
    i style, mapy źródeł (bywają puste), płótna, programy WebGL, animacje CSS, elementy klikalne, przypięte i podstrony.
    Dopiero z tego układaj scenariusze nagrań. Plików `shadery.glsl.txt` i dużych skryptów nie czytaj w całości, przeszukuj je.
+   Podstrony oznaczone „obejrzyj też” przejedź osobnym rozpoznaniem (na ente.com/rewind dały cztery z 22 animacji). Program WebGL, który rysuje
+   najczęściej, bywa w całości zasłonięty: potwierdź na klatce, że jego efekt widać.
    Jeśli klatki pokazują, że strona dalej stoi na ekranie wejścia, patrz „Wejścia wymagające gestu”.
    Obejrzyj stronę także w oknie 390 × 844, gdy rozpoznanie wypisuje progi wąskiego okna: menu na telefon bywa osobną, efektowną
    animacją. Nagrywasz ją w oknie tuż poniżej progu, w proporcjach 16:10 (np. 760 × 475).
@@ -107,7 +114,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    nie obchodzisz zabezpieczeń ani płatnych treści.
 3. **Oglądanie.** Z plansz klatek wypisz odrębne animacje. Rób zbliżenia, żeby zrozumieć, co się dzieje.
    Każde stwierdzenie w spisie ma wynikać z klatek albo z kodu. Czego nie widać albo nie jesteś pewien,
-   nie wpisujesz jako faktu.
+   nie wpisujesz jako faktu. Kierunek i głębię (co jest bliżej, w którą stronę wygina się łuk) mierzysz w pikselach na klatce.
 4. **Kod.** Zrzuć `window.__cap` ze wszystkich podstron, przypisz programom role (po nazwach uniformów i po tym,
    gdzie rysują), wypisz wartości parametrów i to, w którą stronę rośnie oś y (w WebGL zwykle w górę). Dla HTML/CSS: czasy, krzywe, reguły.
    Na stronie bez WebGL (albo z ruchem sterowanym skryptem) poszukaj logiki animacji w skryptach i stylach

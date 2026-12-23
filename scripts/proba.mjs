@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Próba końcowa wszystkich pokazów strony: mały pokaz, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL.
+// Próba końcowa wszystkich pokazów strony: mały pokaz, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL,
+// a dla pokazów bez suwaka jeszcze stan po kilku sekundach.
 //
-//   node proba.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--timeout 150]
+//   node proba.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--timeout 200]
 //
-// Wynik: <folder-roboczy>/proba/maly.jpg, ramka.jpg, telefon.jpg, telefon-koniec.jpg, spokoj.jpg, bez-webgl.jpg (po jednym arkuszu na próbę, pokazy
+// Wynik: <folder-roboczy>/proba/maly.jpg, ramka.jpg, telefon.jpg, telefon-koniec.jpg, spokoj.jpg, bez-webgl.jpg, pozniej.jpg (po jednym arkuszu na próbę, pokazy
 // w kolejności wypisanej na końcu) i lista błędów konsoli. Arkusze oglądasz: brak błędu nie znaczy, że pokaz jest czytelny.
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +19,7 @@ const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim());
 const slugi = fs.readdirSync(KOMP).filter((f) => f.endsWith(".demo.html")).map((f) => f.slice(0, -10)).filter((s) => !tylko || tylko.includes(s)).sort();
 if (!slugi.length) koniec("nie ma pokazów w " + KOMP);
 fs.mkdirSync(OUT, { recursive: true });
-const PROBY = [["maly", 560, 350, ""], ["ramka", 755, 472, ""], ["telefon", 390, 780, ""], ["telefon-koniec", 390, 780, "koniec"], ["spokoj", 1100, 690, "spokoj"], ["bez-webgl", 1100, 690, "bezgl"]];
+const PROBY = [["maly", 560, 350, ""], ["ramka", 755, 472, ""], ["telefon", 390, 780, ""], ["telefon-koniec", 390, 780, "koniec"], ["spokoj", 1100, 690, "spokoj"], ["bez-webgl", 1100, 690, "bezgl"], ["pozniej", 755, 472, "pozniej"]];
 const plik = (s, n) => ukosnik(path.join(OUT, `_${s}-${n}.jpg`));
 
 const partia = (lista) => `
@@ -43,6 +44,10 @@ for (const z of ${JSON.stringify(lista.map((s) => ({ s, url: pathToFileURL(path.
         if (!jest) { await page.close(); continue; }
         await sleep(1500);
       }
+      if (tryb === "pozniej") { // pokaz, który sam się odtwarza (kurtyna, loader), po 1,8 s stoi jeszcze na ekranie ładowania
+        if (await page.evaluate(() => !!document.querySelector("input[type=range]"))) { await page.close(); continue; }
+        await sleep(3500);
+      }
       await page.screenshot({ path: z.pliki[i], type: "jpeg", quality: 85 });
     } catch (e) { W[z.s].push(nazwa + ": przerwane, " + String(e).slice(0, 160)); }
     await page.close();
@@ -54,7 +59,7 @@ console.log("__PROBA__" + JSON.stringify(W));
 const wyniki = await Promise.all([0, 1].map(async (i) => {
   const lista = slugi.filter((_, k) => k % 2 === i);
   if (!lista.length) return {};
-  const r = await wPrzegladarce(partia(lista), { browser: `${o.browser}-${i + 1}`, timeout: Number(o.timeout) || 150 });
+  const r = await wPrzegladarce(partia(lista), { browser: `${o.browser}-${i + 1}`, timeout: Number(o.timeout) || 200 });
   await uruchom(process.execPath, [path.join(TU, "przegladarka.mjs"), "stop", `${o.browser}-${i + 1}`], { cicho: true }); // inaczej zostają włączone i zjadają pamięć
   const { dane, tekst } = wynik(r.out, "__PROBA__");
   if (tekst) console.log(tekst);

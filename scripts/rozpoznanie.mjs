@@ -229,7 +229,9 @@ m.push("", "## Animacje CSS i WAAPI zauważone w czasie wizyty", "", ...(D.css.l
 m.push("", "## Klikalne elementy (pozycje w dokumencie)", "", ...(s.klikalne || []).slice(0, 40).map((e) => `- ${e.tag} „${e.tekst}” .${e.klasa.split(" ").slice(0, 3).join(".")} x${e.x} y${e.y} ${e.w}×${e.h}`));
 m.push("", "## Sekcje", "", ...(s.sekcje || []).map((e) => `- ${e.tag} .${e.klasa.split(" ").slice(0, 3).join(".")} y${e.y} wysokość ${e.h}: ${e.tekst}`));
 m.push("", "## Przypięte elementy", "", ...(s.przypiete || []).map((e) => `- ${e.pozycja} ${e.tag} .${e.klasa.split(" ").slice(0, 3).join(".")} ${e.w}×${e.h}`));
-m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u));
+const baza = new URL(adres).pathname.replace(/\/+$/, ""); // podstrony tej samej kampanii miewają osobne, efektowne animacje
+const ta = (u) => { try { return baza !== "" && new URL(u).pathname.startsWith(baza + "/") && new URL(u).pathname.length > baza.length + 1; } catch { return false; } };
+m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u + (ta(u) ? " (ten sam początek adresu: obejrzyj też)" : "")));
 m.push("", "## Pobrane pliki", "", ...D.pliki.slice().sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 40).map((p) => `- ${p.plik || "nie pobrano"} (${p.kb === null ? "?" : p.kb + " kB"}) ${p.url.slice(0, 140)}`));
 m.push("", "Inne zasoby: " + (Object.entries(D.inne).map(([k, v]) => `${k} × ${v.ile}`).join(", ") || "brak") + " (adresy w dane.json).");
 m.push("", `## Klatki na planszy (${kol} w wierszu)`, "", ...D.klatki.map((k, i) => `${i + 1}. ${k.plik}: ${k.opis}, y=${k.y}`));

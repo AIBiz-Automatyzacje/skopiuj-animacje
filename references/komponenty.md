@@ -61,6 +61,13 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
 - Ruch, który goni kursor, sprawdź przy ciągłym przesuwaniu myszy: początek ruchu bierz z czasu ostatniej klatki, a nie ze zdarzenia,
   inaczej element rusza dopiero, gdy mysz stanie. W czasie klatki trzymaj `raf = -1`, bo `wake()` w jej środku podwaja pętlę.
 - `animation.finished` po `cancel()` nigdy się nie spełnia: czekaj tylko na żywe animacje i sprawdź przerwane otwarcie (klik, po 0,5 s Escape).
+- Tekst dzielony przez `TreeWalker`: najpierw zbierz węzły do tablicy, inaczej spacer wchodzi w świeżo dodane litery i pętla się nie kończy.
+- `setProgress()` wywołane, zanim układ zostanie policzony, nie może zginąć: zapamiętaj postęp i nałóż go w każdym przeliczeniu.
+- Maska CSS ucina kontur, `text-shadow` i ogonki liter wystające poza pole elementu: dołóż niewidoczny cień `0 0 0 80px transparent`
+  i obejrzyj wycinek w skali 1:1. Maska z pliku nie działa ze strony otwartej z dysku, z data URI działa.
+- Nakładka świetlna (połysk, hologram): ciemny kontur pod nią ma zostać ciemny, a krawędź pasa miękka. Porównaj z klatką oryginału w powiększeniu.
+- Kopie elementów w karuzeli bez końca: `aria-hidden` i `tabindex="-1"`, nie `inert`, bo ten wyłącza też kliknięcie.
+- `showModal()` otwarte z kodu pokazuje obwódkę na pierwszym przycisku: daj oknu `tabIndex = -1` i `focus()`.
 - Wygląd własnego przycisku dawaj na znacznik w jego środku: reguła `button{…}` strony wygrywa z `:where()`.
 - Nazwy w kodzie po angielsku, komentarze po polsku, bez półpauz i myślników jako przerywników zdań.
 
@@ -115,6 +122,8 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
   `max(0., …)`: ujemna podstawa daje czarne kwadraty. Jasne nitki na brzegu ugiętego obrazu znikają po `textureLod`.
 - Obrazki w scenie 3D rysuj od tyłu: rdzeń zapisuje głębię, półprzezroczysty brzeg idzie w drugim przejściu bez zapisu. Efekt pod kursorem
   ignoruje przeskok myszy większy niż ok. 30% ekranu.
+- `texture()` i `fwidth()` wewnątrz `if` zależnego od piksela biorą zły poziom mipmapy i dają kropkowaną obwódkę: licz poziom w JS i czytaj
+  przez `textureLod`. Warunek na sinus albo cosinus równy zero musi mieć próg.
 - Tekst przerysowywany z HTML na płótno potrzebuje ok. 40 px zapasu poza polem elementu, inaczej ginie kreska nad „Ś”. Krój wczytuj
   z polskimi literami w drugim argumencie `document.fonts.load`.
 - Gdy WebGL jest niedostępny, komponent pokazuje statyczny, czytelny układ.
@@ -134,6 +143,12 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
   0, 0,14, 0,28, 0,42, 0,56, 0,7, 0,85, 1.
 - Bohater efektu (znak na linii, kursor, przedmiot) jest widoczny już na zerze, a treść nie jest wtedy cała wyblakła: taki pokaz wygląda na
   niezaładowany. Tekst nieaktywny ma kontrast co najmniej 4,5:1, duży tytuł 3:1.
+- Gdy w oryginale efekt dzieje się NA czymś (znak na wielkim napisie, etykieta na zdjęciu), pokaz też ma to coś, widoczne od zera.
+  Sam znak na pustym tle nie mówi, co się wydarzy.
+- Karta albo przedmiot w locie mieści się nad pasem suwaka w każdej pozycji. Najprościej, gdy startuje z górnego rzędu.
+- Efekt, który rośnie z punktu, na zerze pokazuje mały początek, a nie od razu wielką plamę.
+- Krój tytułów obejrzyj z ą, ę, ł, ś, ż, zanim go wybierzesz: w grubym kroju z obwódką „ł” czyta się jak „t”. Napis z obwódką mniejszy
+  niż ok. 40 px zlewa się w plamę, wtedy zwykły ciemny tekst. Znak zasłonięty do połowy (rok za kartami) ma być czytelny po widocznej części.
 - Obrazy z modelu 3D obejrzyj w pełnym oknie: kanciaste schodki na brzegu drogi albo wody, wygięte deski, kulki bez łodygi. Brzeg zasłoń trawą
   albo zaokrąglij siatkę. Renderuj w rozmiarze okna 1440 px, przedmiot od razu na przezroczystym tle.
 - Obracany przedmiot, o który chodzi w scenie, jest rozpoznawalny w każdej pozycji od 0,28 do 1: obrót najwyżej ok. 35 stopni od przodu,

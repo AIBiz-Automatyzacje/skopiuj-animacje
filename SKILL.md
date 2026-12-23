@@ -122,7 +122,7 @@ dopiero potem zapisuj nowe pliki.
    konkretnej różnicy. Plansza jest mała, więc komponenty wyróżnione i wszystkie na WebGL obejrzyj też w pełnym oknie:
    to samo polecenie z `--pelne`. Sprawdź, czy w pokazach nie ma logo, nadruków ani nazw podobnych do oryginału. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
    Na koniec `node SKILL/scripts/proba.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (mały pokaz, ramka raportu, telefon,
-   telefon z suwakiem na końcu, ograniczony ruch, brak WebGL) i `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
+   telefon z suwakiem na końcu, ograniczony ruch, brak WebGL, stan po kilku sekundach) i `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
 5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
 6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), wszystkie duże
    przykłady i karty ze spisu po kliknięciu „Zobacz na żywo” (pokaz w ramce potrafi wyglądać inaczej niż w oknie). Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
@@ -237,7 +237,7 @@ Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpis
 - `scripts/nagraj.mjs`: nagranie scenariusza z kolejką, zamianą na mp4 i oceną płynności.
 - `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu, z `--pelne` sam pokaz w oknie 1440×900,
   z `--osiem` osiem równych pozycji suwaka w pełnym oknie.
-- `scripts/proba.mjs`: próba końcowa pokazów (mały, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL), po jednym arkuszu na próbę. Sam zamyka swoje przeglądarki.
+- `scripts/proba.mjs`: próba końcowa pokazów (mały, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL, stan po kilku sekundach), po jednym arkuszu na próbę. Sam zamyka swoje przeglądarki.
 - `scripts/hook.js`: przechwytywanie shaderów (WebGL i WebGPU), uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
 - `scripts/wspolne.mjs`: kolejka nagrań, ffmpeg i uruchamianie przeglądarki dla powyższych.
 - `scripts/scenariusz-wzor.js`: wzór scenariusza nagrywającego (wejście, mysz, przewijanie, animacje CSS).
