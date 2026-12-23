@@ -170,6 +170,8 @@ zacznij od szybkiej.
   Użytkownik dostaje jej nazwę i powód.
 - Długa robota: laptop na zasilaczu (rozbiórka dwóch stron zjada ok. 60% baterii w półtorej godziny), komputer nie może zasnąć
   (macOS: `caffeinate -i`, Windows: ustawienia zasilania). Przy przerwie zapisz `ROBOCZY/STAN.md`: co gotowe, co czeka, następny krok.
+- Świat pokazów (temat, przedmiot, tła) zaczynasz, gdy są klatki, nie gdy jest spis: rendery liczą się wtedy równolegle z opisem. Zamów od razu
+  komplet: ujęcie puste i pełne, maskę, wycinek, trzy zdjęcia i rzut równoległy.
 - Rendery w Blenderze puszczasz po jednym na całym komputerze: trzy naraz zbiły wolną pamięć do 9%.
 
 ### Gdzie uruchomić sesję

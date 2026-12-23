@@ -76,7 +76,7 @@ const FINAL = `
   let przerwa = 0;
   for (let i = 1; i < rytm.length; i++) przerwa = Math.max(przerwa, rytm[i] - rytm[i - 1]);
   const s = rytm.length > 1 ? (rytm[rytm.length - 1] - rytm[0]) / 1000 : 0;
-  console.log("__NAGRANIE__" + JSON.stringify({ ...n, sekundy: +((n.do - n.od) / 1000).toFixed(1), fps: s ? +((rytm.length - 1) / s).toFixed(1) : null, najdluzszaPrzerwaMs: przerwa, marks }));
+  console.log("__NAGRANIE__" + JSON.stringify({ ...n, sekundyScenariusza: +((n.do - n.od) / 1000).toFixed(1), fps: s ? +((rytm.length - 1) / s).toFixed(1) : null, najdluzszaPrzerwaMs: przerwa, marks }));
 }
 `;
 
@@ -104,6 +104,8 @@ const powody = [];
 if (r.kod) powody.push(`scenariusz przerwany (kod ${r.kod})`);
 if (dane) {
   if (dane.uciete) powody.push("film ucięty na 75 s, podziel scenariusz");
+  if (dane.fps === null) powody.push("brak pomiaru klatek: przed goto dodaj page.evaluateOnNewDocument(HOOK)");
+  if (dane.sekundyScenariusza - sek > 5) powody.push(`plik ma ${sek.toFixed(0)} s zamiast ${dane.sekundyScenariusza} s, końcówka przepadła: podziel scenariusz na odcinki do 40 s`);
   if (dane.fps !== null && dane.fps < 20) powody.push(`strona rysowała ${dane.fps} klatek na sekundę (potrzeba co najmniej 20)`);
   if (dane.plan && dane.kroki < dane.plan * 0.8) powody.push(`wykonane kroki ruchu: ${dane.kroki} z ${dane.plan}`);
 }

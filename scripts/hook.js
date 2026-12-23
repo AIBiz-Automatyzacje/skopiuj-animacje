@@ -13,7 +13,8 @@ const HOOK = () => {
   // Czas kolejnych klatek strony: nagraj.mjs ocenia na tej podstawie płynność nagrania.
   const R = (window.__rytm = { t: [] });
   const shaderIds = new WeakMap(), progIds = new WeakMap(), locInfo = new WeakMap();
-  let cur = null;
+  const aktywny = new WeakMap(); // aktywny program osobno dla każdego płótna: strona z kilkoma płótnami liczyła rysowania na złe programy
+  const policz = (gl) => { const p = S.programs[aktywny.get(gl)]; if (p) p.draws++; };
 
   // Płótna: rejestr z getContext widzi też te w zamkniętym shadow DOM i niepodpięte do strony,
   // których nie znajdzie document.querySelectorAll("canvas").
@@ -58,15 +59,19 @@ const HOOK = () => {
     if (!C) continue;
     const P = C.prototype;
     const ss = P.shaderSource;
+    // Numer nadaje pierwsze z dwóch wywołań: OGL łączy shader z programem, zanim wgra jego kod.
+    const numer = (gl, sh) => {
+      if (!shaderIds.has(sh)) { shaderIds.set(sh, S.shaders.length); S.shaders.push({ type: gl.getShaderParameter(sh, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER ? "frag" : "vert", src: "" }); }
+      return shaderIds.get(sh);
+    };
     P.shaderSource = function (sh, src) {
-      shaderIds.set(sh, S.shaders.length);
-      S.shaders.push({ type: this.getShaderParameter(sh, this.SHADER_TYPE) === this.FRAGMENT_SHADER ? "frag" : "vert", src });
+      S.shaders[numer(this, sh)].src = src;
       return ss.call(this, sh, src);
     };
     const as = P.attachShader;
     P.attachShader = function (p, sh) {
       if (!progIds.has(p)) { progIds.set(p, S.programs.length); S.programs.push({ shaders: [], draws: 0 }); }
-      S.programs[progIds.get(p)].shaders.push(shaderIds.get(sh));
+      S.programs[progIds.get(p)].shaders.push(numer(this, sh));
       return as.call(this, p, sh);
     };
     const gul = P.getUniformLocation;
@@ -129,21 +134,21 @@ const HOOK = () => {
       };
     }
     const up = P.useProgram;
-    P.useProgram = function (p) { cur = p ? progIds.get(p) : null; return up.call(this, p); };
+    P.useProgram = function (p) { aktywny.set(this, p ? progIds.get(p) : null); return up.call(this, p); };
     for (const fn of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
       const o = P[fn];
       if (!o) continue;
-      P[fn] = function (...a) { if (cur != null && S.programs[cur]) S.programs[cur].draws++; return o.apply(this, a); };
+      P[fn] = function (...a) { policz(this); return o.apply(this, a); };
     }
     // three.js BatchedMesh rysuje przez rozszerzenie: bez tego główna bryła strony ma „0 rysowań”
     const ge = P.getExtension;
     P.getExtension = function (n) {
-      const x = ge.call(this, n);
+      const x = ge.call(this, n), gl = this;
       if (x && /multi_draw$/i.test(n) && !x.__cap) {
         x.__cap = true;
         for (const fn of ["multiDrawArraysWEBGL", "multiDrawElementsWEBGL", "multiDrawArraysInstancedWEBGL", "multiDrawElementsInstancedWEBGL"]) {
           const o = x[fn];
-          if (o) x[fn] = function (...a) { if (cur != null && S.programs[cur]) S.programs[cur].draws++; return o.apply(x, a); };
+          if (o) x[fn] = function (...a) { policz(gl); return o.apply(x, a); };
         }
       }
       return x;

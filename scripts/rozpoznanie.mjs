@@ -84,7 +84,7 @@ try {
       wysokosc: document.documentElement.scrollHeight, overflow: getComputedStyle(document.body).overflowY + " / " + getComputedStyle(document.documentElement).overflowY,
       biblioteki: {
         three: V(() => w.__THREE__ && String(w.__THREE__)), gsap: V(() => (w.gsap && w.gsap.version) || (w.gsapVersions && w.gsapVersions.join(", "))), ScrollTrigger: V(() => !!w.ScrollTrigger),
-        lenis: V(() => (w.lenis && "obiekt window.lenis") || w.lenisVersion || (document.querySelector("html.lenis,.lenis") && "klasa .lenis")), locomotive: V(() => !!document.querySelector("[data-scroll-container]")),
+        lenis: V(() => (w.lenis && (typeof w.lenis.scrollTo === "function" ? "obiekt window.lenis" : "sam znacznik wersji, przewijaj przez window.scrollTo")) || w.lenisVersion || (document.querySelector("html.lenis,.lenis") && "klasa .lenis")), locomotive: V(() => !!document.querySelector("[data-scroll-container]")),
         barba: V(() => !!document.querySelector("[data-barba]")), swiper: V(() => !!(w.Swiper || document.querySelector(".swiper"))), splitting: V(() => !!w.Splitting), howler: V(() => !!w.Howl), jquery: V(() => w.jQuery && w.jQuery.fn.jquery), lottie: V(() => !!(w.lottie || w.bodymovin || document.querySelector("lottie-player,dotlottie-player"))), rive: V(() => !!w.rive), spline: V(() => !!document.querySelector("spline-viewer")),
         webflow: V(() => !!document.querySelector("html[data-wf-site]")), framer: V(() => !!document.querySelector("[data-framer-name]")), next: V(() => !!(w.__NEXT_DATA__ || w.__next_f)), nuxt: V(() => !!(w.__NUXT__ || document.querySelector("#__nuxt"))), astro: V(() => !!document.querySelector("astro-island,[data-astro-cid]")), svelte: V(() => !!document.querySelector("[class*=svelte-]")), react: V(() => !!document.querySelector("#root,#__next")),
       },
@@ -95,7 +95,7 @@ try {
       przypiete: [...document.querySelectorAll("body *")].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && widac(e)).slice(0, 25).map((e) => ({ pozycja: getComputedStyle(e).position, ...el(e) })),
     };
   });
-  const dok = await page.evaluate(() => ({ html: document.documentElement.outerHTML.slice(0, 3e6), css: [...document.querySelectorAll("style")].map((s) => s.textContent).filter(Boolean).join("\\n/* ---- kolejny <style> ---- */\\n").slice(0, 3e6), js: [...document.querySelectorAll("script:not([src])")].filter((s) => !s.type || /javascript|module/i.test(s.type)).map((s) => s.textContent.trim()).filter(Boolean) }));
+  const dok = await page.evaluate(() => ({ html: document.documentElement.outerHTML.slice(0, 3e6), css: [...document.querySelectorAll("style")].map((s) => s.textContent).filter(Boolean).join("\\n/* ---- kolejny <style> ---- */\\n").slice(0, 3e6), js: [...document.querySelectorAll("script:not([src])")].filter((s) => !s.type || /javascript|module|worker|text\\/plain/i.test(s.type)).map((s) => s.textContent.trim()).filter(Boolean) }));
   await saveFile(${JSON.stringify(przedrostek + "dok.json")}, JSON.stringify(dok));
   // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
   await page.mouse.move(720, 450);

@@ -58,6 +58,10 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
 - Elementy pomocnicze twórz pod własną nazwą znacznika (`abc-ink`), nie jako `span` ani `div`: reguły strony w rodzaju
   `h2 span:nth-of-type(2)` rozbijają układ. Wartość, którą sam ustawiasz, trzymaj w zmiennej: `getComputedStyle` przy
   `transition: all` na stronie oddaje wartość z początku przejścia.
+- Ruch, który goni kursor, sprawdź przy ciągłym przesuwaniu myszy: początek ruchu bierz z czasu ostatniej klatki, a nie ze zdarzenia,
+  inaczej element rusza dopiero, gdy mysz stanie. W czasie klatki trzymaj `raf = -1`, bo `wake()` w jej środku podwaja pętlę.
+- `animation.finished` po `cancel()` nigdy się nie spełnia: czekaj tylko na żywe animacje i sprawdź przerwane otwarcie (klik, po 0,5 s Escape).
+- Wygląd własnego przycisku dawaj na znacznik w jego środku: reguła `button{…}` strony wygrywa z `:where()`.
 - Nazwy w kodzie po angielsku, komentarze po polsku, bez półpauz i myślników jako przerywników zdań.
 
 ### Style, które nie psują strony
@@ -101,6 +105,10 @@ liczenie położeń i odbiera fokus.
   zbuduj wszystko od nowa, łącznie z włączeniem rozszerzeń (`EXT_color_buffer_float`). Inaczej po powrocie obraz jest czarny.
 - Scena CSS 3D: elementy z dodatnim `translateZ()` Chrome przycina przy brzegach, a z ujemnym nie łapią kursora. Cofnij całą scenę
   w głąb, a rodzicowi daj `pointer-events: none`.
+- Symulację licz stałym krokiem 1/60 s, bo liczona „na klatkę” działa na ekranie 120 Hz dwa razy mocniej. W shaderze `pow()` dostaje
+  `max(0., …)`: ujemna podstawa daje czarne kwadraty. Jasne nitki na brzegu ugiętego obrazu znikają po `textureLod`.
+- Tekst przerysowywany z HTML na płótno potrzebuje ok. 40 px zapasu poza polem elementu, inaczej ginie kreska nad „Ś”. Krój wczytuj
+  z polskimi literami w drugim argumencie `document.fonts.load`.
 - Gdy WebGL jest niedostępny, komponent pokazuje statyczny, czytelny układ.
 
 ## Zasady dla `<slug>.demo.html`
@@ -120,6 +128,10 @@ liczenie położeń i odbiera fokus.
   nic nie przykrywa jego środka. Podpis czytasz we wszystkich ośmiu pozycjach, bo tło pod nim jaśnieje w trakcie ruchu.
 - Pokaz sceny z przewijania buduj na prawdziwym przewijaniu: `.scena` z `overflow:hidden`, suwak ustawia jej `scrollTop`, komponent ma
   opcję `scroller`. Działa wtedy `position: sticky` i ten sam kod co na stronie. Po zmianie wysokości treści (kroje) ustaw przewinięcie ponownie.
+- Tytuł nie leży na trasie bohatera ani jasnych elementów, także na telefonie, gdzie stały znak w rogu nachodzi na przewijany nagłówek.
+- Efekt odsłaniania (dziura, mgła, wypalanie) od pierwszej chwili pokazuje swój brzeg, a przedmiot widać tylko tam, gdzie warstwa już zniknęła.
+  Oderwane kawałki przedmiotu bez brzegu wyglądają jak błąd rysowania. Zmiana tła (dzień i noc) idzie razem ze zmianą tekstu.
+- Przy mieszaniu dwóch obrazów najpierw zrównaj ich tło, bo różnica odcienia zdradza brzeg. Brzeg oceniaj w powiększeniu (`porownaj.mjs --zostaw`).
 - Na styku dwóch elementów nie mogą leżeć dwa takie same kolory z palety (wstęga i doniczka, postać i karta): kształt znika.
 - Linie etykiet i podpisy przy obracanym przedmiocie sprawdź na całej trasie: przy części kątów punkty zaczepienia wypadają na jednej prostej
   i linie zlewają się w jedną.

@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Oryginał i nasz pokaz na jednej planszy: na górze 6 klatek klipu, na dole 6 zrzutów pokazu.
 //
-//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--pelne] [--timeout 300]
+//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--pelne] [--osiem] [--zostaw] [--timeout 300]
 //
 // Wynik: <folder-roboczy>/porownanie/NN-slug.jpg (jedna plansza na komponent) i lista błędów konsoli.
 // --pelne: zamiast plansz zrzuty samego pokazu w oknie 1440×900, dwa w wierszu, w <folder-roboczy>/pelne/slug.jpg.
 //          Kadr planszy ma 420 px, więc wzoru, obwódek i kroju na niej nie ocenisz.
 // --osiem: jak --pelne, ale każdy pokaz z suwakiem dostaje osiem równych pozycji (0; 0,14; 0,28; 0,42; 0,56; 0,7; 0,85; 1), bez ruch.json.
 //          Dopiero na tej siatce widać martwy początek, pusty koniec i przedmiot, który chowa się w połowie drogi.
+//          Pokaz bez suwaka bierze wtedy kroki z ruch.json, więc jedno polecenie obsłuży mieszaną partię.
+// --zostaw: nie kasuje pojedynczych zrzutów (_slug-N.jpg), brzeg efektu ocenisz na nich w powiększeniu.
+// Dwa uruchomienia naraz: każde z własnym folderem roboczym, inaczej nadpisują sobie plansze (tak samo proba.mjs).
 // Plansze ogląda ten, kto prowadzi rozbiórkę, nie ten, kto budował komponent.
 //
 // Domyślnie pokaz dostaje dwa zrzuty w spoczynku i cztery podczas ruchu myszy. Pokaz, który czeka na kliknięcie,
@@ -17,6 +20,7 @@
 //     "kora": [["suwak", 0.2], ["zrzut"], ["suwak", 0.6], ["zrzut"]],      suwak pokazu (input type=range) na 0 do 1
 //     "loader": [["o", 600], ["zrzut"], ["o", 2150], ["zrzut"]] }           czas w ms od załadowania pokazu
 //   ["jedz", x0, y0, x1, y1, ms] prowadzi mysz przez zadany czas (efekty zależne od prędkości kursora).
+//   ["wdol", x, y] wciska i trzyma przycisk myszy, ["wgore"] go puszcza (pokazy na przytrzymanie).
 //   ["ciagnij", …] sam robi jeden zrzut w trakcie. Pokaz z wygładzaniem po ["suwak", …] potrzebuje jeszcze ["czekaj", 1500].
 // --ruch przyjmuje kilka plików po przecinku (partia A i B).
 import fs from "node:fs";
@@ -24,7 +28,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { argumenty, dlugosc, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
 
-const o = argumenty(process.argv.slice(2), ["pelne", "osiem"]);
+const o = argumenty(process.argv.slice(2), ["pelne", "osiem", "zostaw"]);
 if (o.osiem) o.pelne = true; // osiem pozycji suwaka zawsze w pełnym oknie
 const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
@@ -80,6 +84,8 @@ for (const z of ${JSON.stringify(zadania)}) {
         else if (co === "mysz") await page.mouse.move(X(a[0]), Y(a[1]), { steps: 8 });
         else if (co === "jedz") { const t = Date.now(), ms = Math.max(50, a[4] || 400); await page.mouse.move(X(a[0]), Y(a[1])); for (let q = 0; q < 1; ) { q = Math.min(1, (Date.now() - t) / ms); await page.mouse.move(X(a[0] + (a[2] - a[0]) * q), Y(a[1] + (a[3] - a[1]) * q)); await sleep(8); } }
         else if (co === "klik") await page.mouse.click(X(a[0]), Y(a[1]));
+        else if (co === "wdol") { await page.mouse.move(X(a[0]), Y(a[1]), { steps: 4 }); await page.mouse.down(); }
+        else if (co === "wgore") await page.mouse.up();
         else if (co === "kolko") await page.mouse.wheel({ deltaY: a[0] });
         else if (co === "ciagnij") { await page.mouse.move(X(a[0]), Y(a[1])); await page.mouse.down(); await page.mouse.move(X(a[2]), Y(a[3]), { steps: 12 }); await zrzut(); await page.mouse.up(); }
         else errs.push("ruch.json: nieznany krok " + co);
@@ -119,7 +125,7 @@ const plansza = async (a) => {
 };
 const kolejka = robie.slice();
 await Promise.all(Array.from({ length: 4 }, async () => { for (let a; (a = kolejka.shift());) await (o.pelne ? pelna : plansza)(a).catch((e) => dane[a.komponent].bledy.push(e.message)); }));
-for (const a of robie) for (let i = 0; i < ILE; i++) fs.rmSync(plik(a, i), { force: true });
+if (!o.zostaw) for (const a of robie) for (let i = 0; i < ILE; i++) fs.rmSync(plik(a, i), { force: true });
 
 console.log(`Plansze: ${ukosnik(OUT)} (${o.pelne ? "sam pokaz w pełnym oknie" : "nad pomarańczową linią oryginał, pod nią nasz pokaz"})`);
 let zle = 0;

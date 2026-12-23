@@ -58,6 +58,9 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   nagrywasz ze stylem `zoom` wstrzykniętym na czas filmu.
 - Element z nagłówka, który ma `backdrop-filter`, ucieka z kadru mimo `position: fixed` (położenie liczy się od nagłówka). Na czas filmu
   przenieś go do `body`.
+- Długą stronę z rozdziałami nagrywaj odcinkami do 40 s. Poszukaj w kodzie `sessionStorage`: bywa tam zapamiętany rozdział, a klucz ustawiony
+  w `evaluateOnNewDocument` otwiera stronę od razu w tym miejscu. Efekt „przytrzymaj” znajdziesz po słowach hold, pointerdown, holdDuration.
+- Zanim wpiszesz do spisu efekt znaleziony w kodzie, sprawdź na klatce, że go widać: bywa wyłączony przez `display:none` w stylach.
 - Rzadkie animacje (raz na minutę) poszukaj w obiektach `window.__…` w kodzie strony: bywa tam gotowa funkcja, która je odpala.
 - Czekanie w kolejce liczy się do limitu czasu Twojego narzędzia do poleceń: ustaw 10 minut albo uruchamiaj w tle.
 - Okno 1440×900 (`page.setViewport`). WebGL działa w trybie headless.
@@ -65,8 +68,10 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   i daje błędne kadry). Zrzut oglądasz narzędziem do czytania obrazów.
 - Plansza klatek: `ffmpeg -v error -y -i x.mp4 -vf "fps=1,scale=360:-1,tile=6x4" -frames:v 1 -q:v 5 plansza.jpg`.
   Zbliżenie: dodaj `crop=szer:wys:x:y` przed `scale`. Nie zakładaj filtra `drawtext`, wiele kompilacji ffmpeg go nie ma.
+  Liczbę wierszy dobierz do długości filmu, żeby połowa planszy nie była czarna.
 - Klip do raportu:
   `ffmpeg -v error -y -ss START -t CZAS -i x.mp4 -vf "hqdn3d=3:3:6:6,scale=720:-2" -r 30 -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart -an ROOT/klipy/NN-slug.mp4`
+  Cienkie linie 1 px (rysunek techniczny) giną przy tym filtrze: daj `hqdn3d=1.5:1.5:4:4` i `-crf 24`.
   Długi odcinek przewijania przyspiesz, żeby zmieścił się w 10 s: `setpts=PTS/1.8` na początku `-vf`.
   Kadr zostaw w proporcjach 16:10, takich jak pokaz, inaczej na planszy porównania są czarne pasy.
   Dla małego elementu (przycisk, link) kadruj: `-vf "crop=500:312:x:y,hqdn3d=3:3:6:6,scale='min(720,iw)':-2"`.
