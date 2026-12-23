@@ -369,8 +369,12 @@ function go(nr) {
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
 }
 
+// --- mała ramka (karta w spisie, telefon) pokazuje pokaz w oknie szerokim na 720 px, pomniejszonym: wprost w 390 px napisy nachodzą na siebie ---
+const skala = (el) => { const f = el.querySelector("iframe"), w = el.clientWidth, h = el.clientHeight; if (!f || !w || !h) return; const s = Math.min(1, w / 720); f.style.width = w / s + "px"; f.style.height = h / s + "px"; f.style.transformOrigin = "0 0"; f.style.transform = s < 1 ? `scale(${s})` : ""; };
+const skalaRO = new ResizeObserver((es) => es.forEach((e) => skala(e.target)));
+
 // --- okna na żywo ładują się dopiero przy ekranie i zwalniają po odjechaniu ---
-const mount = (el) => { if (el.dataset.off) return; if (!el.firstChild) { const f = document.createElement("iframe"); f.src = el.dataset.live; f.title = "Pokaz komponentu"; el.appendChild(f); } };
+const mount = (el) => { if (el.dataset.off) return; if (!el.firstChild) { const f = document.createElement("iframe"); f.src = el.dataset.live; f.title = "Pokaz komponentu"; el.appendChild(f); skala(el); skalaRO.observe(el); } };
 const liveIO = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mount(e.target); else if (!e.target.dataset.keep) e.target.replaceChildren(); }), { rootMargin: "500px 0px" });
 document.querySelectorAll("#examples .live").forEach((el) => liveIO.observe(el));
 const vidIO = new IntersectionObserver((es) => es.forEach((e) => { e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }), { threshold: 0.2 });

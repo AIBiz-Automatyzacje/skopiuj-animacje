@@ -109,6 +109,10 @@ if (dane) {
   if (dane.fps !== null && dane.fps < 20) powody.push(`strona rysowała ${dane.fps} klatek na sekundę (potrzeba co najmniej 20)`);
   if (dane.plan && dane.kroki < dane.plan * 0.8) powody.push(`wykonane kroki ruchu: ${dane.kroki} z ${dane.plan}`);
 }
+// Płynna strona nie znaczy płynny film: obciążony komputer (render obok) dawał 60 kl./s na stronie i 4 do 10 różnych klatek w pliku.
+const uwagi = [], wFilmie = sek ? rozne / sek : 0;
+if (dane && dane.plan && wFilmie < 12) uwagi.push(`tylko ${wFilmie.toFixed(1)} różnych klatek na sekundę: przy ruchu z przerwami to normalne, przy ciągłym film jest poszarpany (odczekaj, aż komputer odpocznie, i nagraj jeszcze raz)`);
+if (dane && sek > dane.sekundyScenariusza * 1.1) uwagi.push(`film jest dłuższy od scenariusza (${sek.toFixed(1)} s zamiast ${dane.sekundyScenariusza} s): nie mierz na nim czasów animacji, a klip przyspiesz o ${(sek / dane.sekundyScenariusza).toFixed(2)}`);
 console.log(JSON.stringify({ plik: ukosnik(mp4), sekundy: +sek.toFixed(1), mb: +(fs.statSync(mp4).size / 1048576).toFixed(1), rozneKlatki: rozne,
-  rozneNaSekunde: sek ? +(rozne / sek).toFixed(1) : 0, ...(dane || {}), kolejkaSekund: miejsce.czekal, plynne: !powody.length, ...(powody.length ? { powody } : {}) }));
+  rozneNaSekunde: sek ? +(rozne / sek).toFixed(1) : 0, ...(dane || {}), kolejkaSekund: miejsce.czekal, plynne: !powody.length, ...(powody.length ? { powody } : {}), ...(uwagi.length ? { uwagi } : {}) }));
 process.exit(powody.length ? 3 : 0);

@@ -124,8 +124,8 @@ dopiero potem zapisuj nowe pliki.
    Na koniec `node SKILL/scripts/proba.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (mały pokaz, ramka raportu, telefon,
    telefon z suwakiem na końcu, ograniczony ruch, brak WebGL) i `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
 5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
-6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), jeden duży
-   przykład, spis. Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
+6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), wszystkie duże
+   przykłady i karty ze spisu po kliknięciu „Zobacz na żywo” (pokaz w ramce potrafi wyglądać inaczej niż w oknie). Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
 
 ### Praca z sesjami pomocniczymi
 
@@ -143,7 +143,7 @@ Gdy strona nie ma płócien, partia B to sceny z przewijania i bryły w CSS, a g
 
 **Wspólne rzeczy powstają raz, przed podziałem.** Gdy pokazy kilku partii dzielą scenę (niebo, woda, meble) albo bohatera,
 zrób je sam przed startem autorów i połóż w `ROBOCZY/wspolne/` razem z krótką notatką: paleta, kreska, bohater, znak marki, pas z suwakiem (patrz „Zasady dla demo” w `komponenty.md`)
-i lista haseł, liczb oraz układów oryginału, których nie wolno powtórzyć ani przetłumaczyć. Bohatera ze zdjęć albo modelu 3D
+osobny tytuł dla każdego pokazu i lista haseł, liczb oraz układów oryginału, których nie wolno powtórzyć ani przetłumaczyć. Bohatera ze zdjęć albo modelu 3D
 najlepiej wyrenderować raz (np. Blenderem, jeśli jest) i wbudować w pokazy jako data URI, do ok. 700 KB na pokaz. Bez tego dwóch
 autorów maluje to samo niebo i wychodzi różnie. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
 i tuszu”.

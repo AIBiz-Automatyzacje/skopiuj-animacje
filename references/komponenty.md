@@ -83,7 +83,13 @@ Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!impo
 w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia (np. `data-uses`), a usuwa go dopiero ostatnie `destroy()`. To, co musi wygrać
 (transformacja liczona co klatkę, a także `position` i `transition:none`, bez których komponent nie działa), ustawiasz stylem inline
 na elemencie. Na czas pomiaru układu `transition:none` dostają też elementy użytkownika: reguła `*{transition:all .2s}` na stronie fałszuje
-liczenie położeń i odbiera fokus.
+liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy komponent (także `path` w SVG), jego pojemnika i przyklejonego nagłówka.
+- `destroy()` ma oddać HTML bez śladu: Chrome zostawia puste `style=""` po `removeAttribute("style")`, więc tuż przed usunięciem odczytaj
+  `getAttribute("style")`. Funkcje pomocnicze nie nazywają się `target`, `options` ani `root`, bo po cichu nadpisują parametr komponentu.
+- Tekst dzielisz na słowa przez `[ \t\r\n]+`, nie `\s+`: ten drugi rozrywa twardą spację. Małe drgnięcie dokładaj przez
+  `element.animate(…, { composite: "add" })`, wtedy własny obrót elementu zostaje.
+- Komponent sam nie dosuwa strony do karty, chyba że wdrażający włączy opcję (`snap: false` domyślnie). Przy `position: sticky` odstęp pod
+  przyklejonym elementem daje osobny element, bo `margin-bottom` odkleja go za wcześnie.
 
 ### Sceny sterowane przewijaniem
 
@@ -107,6 +113,8 @@ liczenie położeń i odbiera fokus.
   w głąb, a rodzicowi daj `pointer-events: none`.
 - Symulację licz stałym krokiem 1/60 s, bo liczona „na klatkę” działa na ekranie 120 Hz dwa razy mocniej. W shaderze `pow()` dostaje
   `max(0., …)`: ujemna podstawa daje czarne kwadraty. Jasne nitki na brzegu ugiętego obrazu znikają po `textureLod`.
+- Obrazki w scenie 3D rysuj od tyłu: rdzeń zapisuje głębię, półprzezroczysty brzeg idzie w drugim przejściu bez zapisu. Efekt pod kursorem
+  ignoruje przeskok myszy większy niż ok. 30% ekranu.
 - Tekst przerysowywany z HTML na płótno potrzebuje ok. 40 px zapasu poza polem elementu, inaczej ginie kreska nad „Ś”. Krój wczytuj
   z polskimi literami w drugim argumencie `document.fonts.load`.
 - Gdy WebGL jest niedostępny, komponent pokazuje statyczny, czytelny układ.
@@ -124,6 +132,10 @@ liczenie położeń i odbiera fokus.
   albo efekt gotowy już na starcie wygląda jak usterka. Na zerze jest widać treść (napis, poprzednia sekcja), a nie gładki kolor, przy 0,14
   coś już wyraźnie się rusza, a na końcu żadna połowa ekranu nie zostaje pusta, nawet gdy oryginał kończy pustką. Przejdź osiem pozycji:
   0, 0,14, 0,28, 0,42, 0,56, 0,7, 0,85, 1.
+- Bohater efektu (znak na linii, kursor, przedmiot) jest widoczny już na zerze, a treść nie jest wtedy cała wyblakła: taki pokaz wygląda na
+  niezaładowany. Tekst nieaktywny ma kontrast co najmniej 4,5:1, duży tytuł 3:1.
+- Obrazy z modelu 3D obejrzyj w pełnym oknie: kanciaste schodki na brzegu drogi albo wody, wygięte deski, kulki bez łodygi. Brzeg zasłoń trawą
+  albo zaokrąglij siatkę. Renderuj w rozmiarze okna 1440 px, przedmiot od razu na przezroczystym tle.
 - Obracany przedmiot, o który chodzi w scenie, jest rozpoznawalny w każdej pozycji od 0,28 do 1: obrót najwyżej ok. 35 stopni od przodu,
   nic nie przykrywa jego środka. Podpis czytasz we wszystkich ośmiu pozycjach, bo tło pod nim jaśnieje w trakcie ruchu.
 - Pokaz sceny z przewijania buduj na prawdziwym przewijaniu: `.scena` z `overflow:hidden`, suwak ustawia jej `scrollTop`, komponent ma
@@ -154,6 +166,9 @@ liczenie położeń i odbiera fokus.
 - Demo startuje samo i od razu coś pokazuje, a potem reaguje na użytkownika.
 - Animację zależną od przewijania steruje w pokazie suwak `input type="range"`, a gdy nikt go nie rusza, pętla automatyczna.
   Pętlę zatrzymuje `pointerdown`, nie samo `input`: kliknięcie w uchwyt nie wysyła `input` i pętla jechałaby dalej.
+- Układ na telefon wybierasz po `innerHeight > innerWidth` i jeszcze raz przy `resize`. `matchMedia("(max-aspect-ratio:1/1)")` przy starcie w ramce
+  raportu odpowiadało „tak”, zanim ramka dostała rozmiar, i pokaz zostawał w układzie na telefon.
+- Raport pokazuje ramki węższe niż 720 px pomniejszone, więc w karcie spisu pokaz widzi okno 720×450.
 - Reguły `@media` widzą szerokość ramki pokazu (560 px), więc układ „na telefon” włącza się w małym pokazie. Mierz szerokość
   własnego elementu albo nadpisz regułę w pokazie.
 - Ilustracje rysuj jako SVG z fakturą i światłem (`feTurbulence`, `feDiffuseLighting`, gradienty) w data URI:
@@ -192,8 +207,8 @@ console.log(JSON.stringify({ errs }));
   elemencie nadrzędnym tworzy osobną warstwę i przedmiot ląduje pod tytułem.
 - Zrzut pokazuje pojedynczą chwilę. Płynności ruchu z niego nie ocenisz, więc zmierz czas klatki
   (`performance.now()` w pętli) i napisz wprost, czego nie widziałeś.
-- Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie wyłącznie według swojego bloku
-  „Użycie” (bez podglądania pokazu). Jeśli to nie wystarcza, popraw blok albo komentarz.
+- Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie z regułą `*{transition:all .3s}` wyłącznie według swojego bloku
+  „Użycie” (bez podglądania pokazu) i porównaj HTML przed startem i po `destroy()`. Jeśli to nie wystarcza, popraw blok albo komentarz.
 - Zestaw pokaz z oryginałem na jednej planszy:
   `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <UNIKALNA-NAZWA> --tylko <slug>`.
   Pokaz, który czeka na kliknięcie, przeciąganie albo kółko, dostaje kroki w `ROBOCZY/ruch-<partia>.json` (format na górze

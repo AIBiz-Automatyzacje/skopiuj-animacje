@@ -54,6 +54,14 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   `t` znacznika minus `t` znacznika `nagranie-start`.
 - Wynik `"plynne": false` (kod wyjścia 3) oznacza, że z tego filmu nie robisz klipu: przeczytaj `powody` i nagraj jeszcze
   raz, najwyżej dwa razy. Jeśli strona sama z siebie rysuje mniej niż 20 klatek na sekundę, zapisz to w `PROPOZYCJE.md`.
+- Pole `uwagi` w wyniku czytaj także przy `"plynne": true`: mało różnych klatek przy ciągłym ruchu to poszarpany film, a film dłuższy
+  od scenariusza ma rozciągnięty czas. Ciężką scenę nagraj w zwolnieniu (CDP `Animation.setPlaybackRate` 0.25, `video.playbackRate` 0.25,
+  przewijanie cztery razy wolniej) i przyspiesz klip przez `setpts=PTS/4`.
+- Stan pośredni najdokładniej oglądasz na zatrzymanej animacji: CSS przez `document.getAnimations()`, `pause()` i `currentTime`, GSAP przez
+  `globalTimeline.timeScale(0.1)`. Gdy GSAP nie wisi w `window`, `import()` adresu modułu z `performance.getEntriesByType("resource")`
+  zwraca tę samą instancję, także ScrollTrigger z `getAll()`.
+- Przed pomiarem na stronie `page.bringToFront()`: karta w tle nie liczy scen z przewijania. Po zmianie rozmiaru okna odśwież stronę.
+- Lenis mnoży kółko (u nas 1,6 raza), a dociąganie do kart przesuwa stronę po zatrzymaniu: przed długim filmem zmierz, ile pikseli daje jeden krok.
 - Film ma zawsze rozmiar okna, `deviceScaleFactor: 2` go nie wyostrzy, a zrzut w trakcie nagrania psuje kilka klatek. Mały element
   nagrywasz ze stylem `zoom` wstrzykniętym na czas filmu.
 - Element z nagłówka, który ma `backdrop-filter`, ucieka z kadru mimo `position: fixed` (położenie liczy się od nagłówka). Na czas filmu
@@ -87,7 +95,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
 1. **Rozpoznanie.** Jedno polecenie zamiast ręcznego składania:
    `node SKILL/scripts/rozpoznanie.mjs https://… ROBOCZY --browser NAZWA`. Przeczytaj `ROBOCZY/rozpoznanie/ROZPOZNANIE.md`
    i obejrzyj `plansza.jpg`. Masz tam: ekran wejścia, baner i bramkę, sposób przewijania, biblioteki, pobrane skrypty
-   i style, mapy źródeł, płótna, programy WebGL, animacje CSS, elementy klikalne, przypięte i podstrony.
+   i style, mapy źródeł (bywają puste), płótna, programy WebGL, animacje CSS, elementy klikalne, przypięte i podstrony.
    Dopiero z tego układaj scenariusze nagrań. Plików `shadery.glsl.txt` i dużych skryptów nie czytaj w całości, przeszukuj je.
    Jeśli klatki pokazują, że strona dalej stoi na ekranie wejścia, patrz „Wejścia wymagające gestu”.
    Obejrzyj stronę także w oknie 390 × 844, gdy rozpoznanie wypisuje progi wąskiego okna: menu na telefon bywa osobną, efektowną
@@ -101,7 +109,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Każde stwierdzenie w spisie ma wynikać z klatek albo z kodu. Czego nie widać albo nie jesteś pewien,
    nie wpisujesz jako faktu.
 4. **Kod.** Zrzuć `window.__cap` ze wszystkich podstron, przypisz programom role (po nazwach uniformów i po tym,
-   gdzie rysują), wypisz wartości parametrów. Dla HTML/CSS: czasy, krzywe, reguły.
+   gdzie rysują), wypisz wartości parametrów i to, w którą stronę rośnie oś y (w WebGL zwykle w górę). Dla HTML/CSS: czasy, krzywe, reguły.
    Na stronie bez WebGL (albo z ruchem sterowanym skryptem) poszukaj logiki animacji w skryptach i stylach
    pobranych przez rozpoznanie (`ROBOCZY/rozpoznanie/skrypty/`, `style/`; skrypty wpisane w HTML są w `skrypty/_w-dokumencie.js`).
    Gdy strona ma ScrollTrigger, `ScrollTrigger.getAll()` po przejechaniu strony daje początek i koniec każdej sceny w px. Zminifikowany plik potnij na linie po `;` i `class `: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
