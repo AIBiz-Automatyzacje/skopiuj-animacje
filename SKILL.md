@@ -121,8 +121,8 @@ dopiero potem zapisuj nowe pliki.
    Każdemu komponentowi dajesz własną ocenę od 1 do 10 za wygląd i mechanizm. Poniżej 8,5 wraca do poprawki z opisem
    konkretnej różnicy. Plansza jest mała, więc komponenty wyróżnione i wszystkie na WebGL obejrzyj też w pełnym oknie:
    to samo polecenie z `--pelne`. Sprawdź, czy w pokazach nie ma logo, nadruków ani nazw podobnych do oryginału. Po dwóch poprawkach bez skutku zostaje z oceną, a Ty mówisz o tym użytkownikowi.
-   Na koniec `node SKILL/scripts/proba.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (mały pokaz, telefon, ograniczony ruch,
-   brak WebGL) i `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
+   Na koniec `node SKILL/scripts/proba.mjs <biblioteka> <strona> ROBOCZY --browser <nazwa>` (mały pokaz, ramka raportu, telefon,
+   telefon z suwakiem na końcu, ograniczony ruch, brak WebGL) i `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>`: błędy poprawiasz, uwagi oceniasz.
 5. **Raport**: `python3 SKILL/scripts/zbuduj-raport.py <biblioteka> <strona>`.
 6. **Obejrzyj raport** na zrzutach: górę, mapę oryginału (czy numery stoją na elementach), jeden duży
    przykład, spis. Otwórz użytkownikowi `<strona>/raport.html` w przeglądarce.
@@ -139,7 +139,7 @@ komponent, którego nikt nie zbuduje, a bywa nim właśnie najważniejsza animac
 Przy stronie z wieloma scenami 3D partię B dziel na dwóch subagentów (razem trzech w etapie 3): jeden autor
 jedenastu scen WebGL wyznaczał u nas czas całej rozbiórki. Partię A powyżej ok. 10 komponentów też dziel na dwie osoby:
 jednemu autorowi czternastu zabrakło kontekstu w środku poprawek. Zanim przejmiesz jego pliki, sprawdź, czy na pewno stoi.
-Gdy strona nie ma płócien, partia B to sceny z przewijania i bryły w CSS.
+Gdy strona nie ma płócien, partia B to sceny z przewijania i bryły w CSS, a gdy i tych brak, dzielisz partię A na dwie.
 
 **Wspólne rzeczy powstają raz, przed podziałem.** Gdy pokazy kilku partii dzielą scenę (niebo, woda, meble) albo bohatera,
 zrób je sam przed startem autorów i połóż w `ROBOCZY/wspolne/` razem z krótką notatką: paleta, kreska, bohater, znak marki, pas z suwakiem (patrz „Zasady dla demo” w `komponenty.md`)
@@ -232,7 +232,7 @@ Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpis
 - `scripts/rozpoznanie.mjs`: jedno uruchomienie na start (wejście, biblioteki, skrypty, style, płótna, shadery, klatki).
 - `scripts/nagraj.mjs`: nagranie scenariusza z kolejką, zamianą na mp4 i oceną płynności.
 - `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu, z `--pelne` sam pokaz w oknie 1440×900.
-- `scripts/proba.mjs`: próba końcowa pokazów (mały, ramka raportu, telefon, ograniczony ruch, brak WebGL) na pięciu arkuszach.
+- `scripts/proba.mjs`: próba końcowa pokazów (mały, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL), po jednym arkuszu na próbę. Sam zamyka swoje przeglądarki.
 - `scripts/hook.js`: przechwytywanie shaderów (WebGL i WebGPU), uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
 - `scripts/wspolne.mjs`: kolejka nagrań, ffmpeg i uruchamianie przeglądarki dla powyższych.
 - `scripts/scenariusz-wzor.js`: wzór scenariusza nagrywającego (wejście, mysz, przewijanie, animacje CSS).

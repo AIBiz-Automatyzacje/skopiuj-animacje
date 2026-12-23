@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Próba końcowa wszystkich pokazów strony: mały pokaz, ramka raportu, telefon, ograniczony ruch, brak WebGL.
+// Próba końcowa wszystkich pokazów strony: mały pokaz, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL.
 //
 //   node proba.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--timeout 150]
 //
-// Wynik: <folder-roboczy>/proba/maly.jpg, ramka.jpg, telefon.jpg, spokoj.jpg, bez-webgl.jpg (po jednym arkuszu na próbę, pokazy
+// Wynik: <folder-roboczy>/proba/maly.jpg, ramka.jpg, telefon.jpg, telefon-koniec.jpg, spokoj.jpg, bez-webgl.jpg (po jednym arkuszu na próbę, pokazy
 // w kolejności wypisanej na końcu) i lista błędów konsoli. Arkusze oglądasz: brak błędu nie znaczy, że pokaz jest czytelny.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { argumenty, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
+import { argumenty, ffmpeg, koniec, TU, ukosnik, uruchom, wPrzegladarce, wynik } from "./wspolne.mjs";
 
 const o = argumenty(process.argv.slice(2));
 const [biblioteka, strona, roboczy] = o._;
@@ -18,7 +18,7 @@ const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim());
 const slugi = fs.readdirSync(KOMP).filter((f) => f.endsWith(".demo.html")).map((f) => f.slice(0, -10)).filter((s) => !tylko || tylko.includes(s)).sort();
 if (!slugi.length) koniec("nie ma pokazów w " + KOMP);
 fs.mkdirSync(OUT, { recursive: true });
-const PROBY = [["maly", 560, 350, ""], ["ramka", 755, 472, ""], ["telefon", 390, 780, ""], ["spokoj", 1100, 690, "spokoj"], ["bez-webgl", 1100, 690, "bezgl"]];
+const PROBY = [["maly", 560, 350, ""], ["ramka", 755, 472, ""], ["telefon", 390, 780, ""], ["telefon-koniec", 390, 780, "koniec"], ["spokoj", 1100, 690, "spokoj"], ["bez-webgl", 1100, 690, "bezgl"]];
 const plik = (s, n) => ukosnik(path.join(OUT, `_${s}-${n}.jpg`));
 
 const partia = (lista) => `
@@ -37,6 +37,12 @@ for (const z of ${JSON.stringify(lista.map((s) => ({ s, url: pathToFileURL(path.
       if (tryb === "bezgl") await page.evaluateOnNewDocument(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
       await page.goto(z.url, { waitUntil: "load", timeout: 20000 });
       await sleep(1800);
+      if (tryb === "koniec") { // jedna chwila po starcie nie pokazuje, czy końcówka mieści się na telefonie
+        const jest = await page.evaluate(() => { const s = document.querySelector("input[type=range]"); if (!s) return false;
+          s.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); s.value = s.max || 100; s.dispatchEvent(new Event("input", { bubbles: true })); return true; });
+        if (!jest) { await page.close(); continue; }
+        await sleep(1500);
+      }
       await page.screenshot({ path: z.pliki[i], type: "jpeg", quality: 85 });
     } catch (e) { W[z.s].push(nazwa + ": przerwane, " + String(e).slice(0, 160)); }
     await page.close();
@@ -49,6 +55,7 @@ const wyniki = await Promise.all([0, 1].map(async (i) => {
   const lista = slugi.filter((_, k) => k % 2 === i);
   if (!lista.length) return {};
   const r = await wPrzegladarce(partia(lista), { browser: `${o.browser}-${i + 1}`, timeout: Number(o.timeout) || 150 });
+  await uruchom(process.execPath, [path.join(TU, "przegladarka.mjs"), "stop", `${o.browser}-${i + 1}`], { cicho: true }); // inaczej zostają włączone i zjadają pamięć
   const { dane, tekst } = wynik(r.out, "__PROBA__");
   if (tekst) console.log(tekst);
   return dane || Object.fromEntries(lista.map((s) => [s, [`próba przerwana (kod ${r.kod}), zwiększ --timeout`]]));

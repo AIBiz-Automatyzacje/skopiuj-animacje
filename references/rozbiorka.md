@@ -56,6 +56,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   raz, najwyżej dwa razy. Jeśli strona sama z siebie rysuje mniej niż 20 klatek na sekundę, zapisz to w `PROPOZYCJE.md`.
 - Film ma zawsze rozmiar okna, `deviceScaleFactor: 2` go nie wyostrzy, a zrzut w trakcie nagrania psuje kilka klatek. Mały element
   nagrywasz ze stylem `zoom` wstrzykniętym na czas filmu.
+- Element z nagłówka, który ma `backdrop-filter`, ucieka z kadru mimo `position: fixed` (położenie liczy się od nagłówka). Na czas filmu
+  przenieś go do `body`.
 - Rzadkie animacje (raz na minutę) poszukaj w obiektach `window.__…` w kodzie strony: bywa tam gotowa funkcja, która je odpala.
 - Czekanie w kolejce liczy się do limitu czasu Twojego narzędzia do poleceń: ustaw 10 minut albo uruchamiaj w tle.
 - Okno 1440×900 (`page.setViewport`). WebGL działa w trybie headless.
@@ -100,11 +102,13 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Gdy strona ma ScrollTrigger, `ScrollTrigger.getAll()` po przejechaniu strony daje początek i koniec każdej sceny w px. Zminifikowany plik potnij na linie po `;` i `class `: często daje to dokładniejsze liczby niż nagranie. Sprawdź koniec pliku:
    wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
    bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Wartości z kodu potwierdź na klatkach, bo
-   biblioteka potrafi zmienić efekt (GSAP zaokrąglał rysowanie ścieżki i skakała). Samego kodu nie przepisujesz,
+   biblioteka potrafi zmienić efekt (GSAP zaokrąglał rysowanie ścieżki i skakała). W anime.js lista kroków bez własnych czasów
+   dzieli `duration` po równo: 750 ms i dwa kroki to 375 ms na krok. Samego kodu nie przepisujesz,
    komponent powstaje od zera.
 5. **Klipy.** Jeden na animację, numer w nazwie zgodny ze spisem.
 6. **Spis, opis strony, mapa.** Zapisz `animacje.json` i `site.json`, wytnij klatki mapy.
-7. **Kontrola.** `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona>` i popraw wszystkie błędy.
+7. **Kontrola.** `python3 SKILL/scripts/sprawdz.py <biblioteka> <strona> --etap 1` i popraw wszystkie błędy (przełącznik pomija
+   pliki komponentów, których jeszcze nie ma).
 
 ## Wejścia wymagające gestu
 

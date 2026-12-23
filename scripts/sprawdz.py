@@ -3,6 +3,7 @@
 
     python3 sprawdz.py <folder-biblioteki> <strona> [<strona> ...]
     python3 sprawdz.py <folder-biblioteki>            # wszystkie strony
+    python3 sprawdz.py <folder-biblioteki> <strona> --etap 1   # po rozbiórce, zanim powstaną komponenty
 
 Wypisuje BŁĘDY (raport wyjdzie zepsuty albo niepełny) i UWAGI (warto poprawić).
 Kod wyjścia 1, gdy jest choć jeden błąd. Tylko biblioteka standardowa Pythona 3.8+.
@@ -24,7 +25,7 @@ def vocabulary() -> list:
     return json.loads(m.group(1)) if m else []
 
 
-def check(folder: Path, vocab: list) -> tuple:
+def check(folder: Path, vocab: list, etap1: bool = False) -> tuple:
     err, warn = [], []
     try:
         site = json.loads((folder / "site.json").read_text(encoding="utf-8"))
@@ -37,6 +38,9 @@ def check(folder: Path, vocab: list) -> tuple:
             err.append(f"site.json: brak pola „{key}”")
     if not re.match(r"https?://", str(site.get("url", ""))):
         err.append("site.json: „url” ma być pełnym adresem z https://")
+
+    if len(str(site.get("nazwa", ""))) > 24:
+        warn.append("site.json: „nazwa” ma ponad 24 znaki i wypycha z górnego paska raportu link do oryginału, skróć ją")
 
     if not isinstance(anim, list) or not anim:
         return err + ["animacje.json: ma być niepustą tablicą"], warn
@@ -69,12 +73,14 @@ def check(folder: Path, vocab: list) -> tuple:
         if slug:
             if a.get("wyrozniony"):
                 featured.append(a["wyrozniony"])
+            if etap1:
+                continue
             src, demo = komp / f"{slug}.js", komp / f"{slug}.demo.html"
             if not src.exists() or not demo.exists():
                 err.append(f"{tag}: zapowiedziany komponent „{slug}” nie ma pary plików .js i .demo.html. Zbuduj go albo ustaw „komponent”: null")
                 continue
             code = src.read_text(encoding="utf-8")
-            if "Użycie:" not in code[:3000]:
+            if not re.search(r"Użycie\b[^\n:]*:", code[:3000]):
                 err.append(f"{slug}.js: w komentarzu na górze brakuje bloku „Użycie:”")
             if "destroy" not in code:
                 err.append(f"{slug}.js: brak destroy()")
@@ -126,12 +132,18 @@ def main() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
-    root = Path(sys.argv[1]).expanduser().resolve()
-    names = sys.argv[2:] or sorted(p.parent.name for p in root.glob("*/animacje.json") if not p.parent.name.startswith(("_", ".")))
+    args = sys.argv[1:]
+    etap1 = False
+    if "--etap" in args:
+        i = args.index("--etap")
+        etap1 = args[i + 1:i + 2] == ["1"]
+        del args[i:i + 2]
+    root = Path(args[0]).expanduser().resolve()
+    names = args[1:] or sorted(p.parent.name for p in root.glob("*/animacje.json") if not p.parent.name.startswith(("_", ".")))
     vocab = vocabulary()
     bad = False
     for name in names:
-        err, warn = check(root / name, vocab)
+        err, warn = check(root / name, vocab, etap1)
         bad = bad or bool(err)
         print(f"{name}: {len(err)} błędów, {len(warn)} uwag")
         for e in err:

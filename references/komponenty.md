@@ -77,7 +77,9 @@ if (!document.getElementById("abc-style")) {
 
 Każdy selektor w `:where(...)` (zerowa waga), unikalny prefiks klas, bez `!important`. Styl bez `:where()` to błąd
 w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia (np. `data-uses`), a usuwa go dopiero ostatnie `destroy()`. To, co musi wygrać
-(transformacja liczona co klatkę), ustawiasz stylem inline na elemencie.
+(transformacja liczona co klatkę, a także `position` i `transition:none`, bez których komponent nie działa), ustawiasz stylem inline
+na elemencie. Na czas pomiaru układu `transition:none` dostają też elementy użytkownika: reguła `*{transition:all .2s}` na stronie fałszuje
+liczenie położeń i odbiera fokus.
 
 ### Sceny sterowane przewijaniem
 
@@ -111,7 +113,11 @@ w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia 
 - Suwak ma osobny pas u dołu w kolorze strony, a scena kończy się nad nim i liczy niższe okno. Suwak położony na scenie zasłaniał
   tekst w kilkunastu pokazach i był głównym powodem poprawek. Podpowiedź bez suwaka leży poza trasą bohatera.
 - Suwak na zerze pokazuje stan przed ruchem, a ruch zajmuje większość jego drogi. Pierwsza połowa suwaka, która nic nie zmienia,
-  albo efekt gotowy już na starcie wygląda jak usterka.
+  albo efekt gotowy już na starcie wygląda jak usterka. Na zerze jest widać treść (napis, poprzednia sekcja), a nie gładki kolor, przy 0,14
+  coś już wyraźnie się rusza, a na końcu żadna połowa ekranu nie zostaje pusta, nawet gdy oryginał kończy pustką. Przejdź osiem pozycji:
+  0, 0,14, 0,28, 0,42, 0,56, 0,7, 0,85, 1.
+- Linie etykiet i podpisy przy obracanym przedmiocie sprawdź na całej trasie: przy części kątów punkty zaczepienia wypadają na jednej prostej
+  i linie zlewają się w jedną.
 - Wielkie napisy z ciasną interlinią: od drugiej linii w dół słowa bez kresek i kropek nad literami, ogonki tylko w ostatniej linii.
 - Wspólny wygląd pokazów biblioteki („papier i tusz”), dzięki któremu raport jest spójny:
   tło `#FAF8F4` z kratką 32 px (`linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px)` w obu kierunkach),
@@ -165,6 +171,8 @@ console.log(JSON.stringify({ errs }));
 - Komponent na WebGL przechodzi jeszcze cztery próby: brak WebGL (`getContext` zwraca `null`: układ zapasowy ma być czytelny,
   a nie pusty), utrata i powrót kontekstu (`WEBGL_lose_context`), pętla stojąca poza ekranem, brak płótna po `destroy()`.
 - Bryłę 3D dopasuj do oryginału światłem, nie tylko kształtem: porównaj jasność tych samych miejsc na kilkunastu klatkach.
+- Komponent, który zależy od `z-index` (przedmiot przed napisem), porównaj w zbliżeniu z oryginałem i ostrzeż w komentarzu: `transform` na
+  elemencie nadrzędnym tworzy osobną warstwę i przedmiot ląduje pod tytułem.
 - Zrzut pokazuje pojedynczą chwilę. Płynności ruchu z niego nie ocenisz, więc zmierz czas klatki
   (`performance.now()` w pętli) i napisz wprost, czego nie widziałeś.
 - Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie wyłącznie według swojego bloku

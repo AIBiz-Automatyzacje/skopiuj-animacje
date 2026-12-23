@@ -88,7 +88,7 @@ const { dane, tekst } = wynik(r.out, "__NAGRANIE__");
 if (tekst) console.log(tekst);
 if (!fs.existsSync(webm) || !fs.statSync(webm).size) {
   fs.rmSync(webm, { force: true });
-  koniec(r.kod ? `scenariusz przerwany (kod ${r.kod}), nagrania nie ma` : "scenariusz nie wywołał nagranie.start(page), nagrania nie ma");
+  koniec(r.kod ? `scenariusz przerwany (kod ${r.kod}), nagrania nie ma` : dane && dane.do ? "nagranie puste: na stronie nic się nie ruszało. Dołóż w rogu, poza kadrem klipu, migający punkt 2×2 px i nagraj jeszcze raz" : "scenariusz nie wywołał nagranie.start(page), nagrania nie ma");
 }
 try {
   await ffmpeg(["-i", webm, "-c:v", "libx264", "-crf", "20", "-preset", "fast", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-movflags", "+faststart", "-an", mp4]);
