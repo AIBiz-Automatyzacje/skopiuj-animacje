@@ -34,6 +34,7 @@ const OUT = ${JSON.stringify(ukosnik(OUT) + "/klatki/")}, URL_STRONY = ${JSON.st
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 await page.evaluateOnNewDocument(HOOK);
+await page.bringToFront(); // karta w tle potrafi utknąć na ekranie ładowania mimo 60 klatek na sekundę (Igloo)
 const D = { adres: URL_STRONY, klatki: [], pliki: [], inne: {}, bledy: [] };
 const ciala = [];
 page.on("response", (r) => {

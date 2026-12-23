@@ -6,6 +6,8 @@
 // Wynik: <folder-roboczy>/porownanie/NN-slug.jpg (jedna plansza na komponent) i lista błędów konsoli.
 // --pelne: zamiast plansz zrzuty samego pokazu w oknie 1440×900, dwa w wierszu, w <folder-roboczy>/pelne/slug.jpg.
 //          Kadr planszy ma 420 px, więc wzoru, obwódek i kroju na niej nie ocenisz.
+// --osiem: jak --pelne, ale każdy pokaz z suwakiem dostaje osiem równych pozycji (0; 0,14; 0,28; 0,42; 0,56; 0,7; 0,85; 1), bez ruch.json.
+//          Dopiero na tej siatce widać martwy początek, pusty koniec i przedmiot, który chowa się w połowie drogi.
 // Plansze ogląda ten, kto prowadzi rozbiórkę, nie ten, kto budował komponent.
 //
 // Domyślnie pokaz dostaje dwa zrzuty w spoczynku i cztery podczas ruchu myszy. Pokaz, który czeka na kliknięcie,
@@ -22,7 +24,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { argumenty, dlugosc, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
 
-const o = argumenty(process.argv.slice(2), ["pelne"]);
+const o = argumenty(process.argv.slice(2), ["pelne", "osiem"]);
+if (o.osiem) o.pelne = true; // osiem pozycji suwaka zawsze w pełnym oknie
 const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
 const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), o.pelne ? "pelne" : "porownanie"), [W0, H0] = o.pelne ? [1440, 900] : [1100, 690];
@@ -37,7 +40,9 @@ if (!robie.length) koniec("nie ma żadnego komponentu z pokazem i klipem orygina
 fs.mkdirSync(OUT, { recursive: true });
 const plik = (a, i) => ukosnik(path.join(OUT, `_${a.komponent}-${i}.jpg`));
 
-const zadania = robie.map((a) => ({ slug: a.komponent, url: pathToFileURL(path.join(ROOT, "komponenty", a.komponent + ".demo.html")).href, pliki: Array.from({ length: 6 }, (_, i) => plik(a, i)), ruch: ruch[a.komponent] || null }));
+const ILE = o.osiem ? 8 : 6;
+const osiem = (a) => o.osiem && /<input[^>]*range/i.test(fs.readFileSync(path.join(ROOT, "komponenty", a.komponent + ".demo.html"), "utf8")) && [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.85, 1].flatMap((v) => [["suwak", v], ["czekaj", 1200], ["zrzut"]]);
+const zadania = robie.map((a) => ({ slug: a.komponent, url: pathToFileURL(path.join(ROOT, "komponenty", a.komponent + ".demo.html")).href, pliki: Array.from({ length: ILE }, (_, i) => plik(a, i)), ruch: osiem(a) || ruch[a.komponent] || null }));
 const kod = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = await browser.newPage();
@@ -48,7 +53,7 @@ page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0
 for (const z of ${JSON.stringify(zadania)}) {
   errs = []; let n = 0;
   const X = (p) => (p * ${W0}) / 100, Y = (p) => (p * ${H0}) / 100;
-  const zrzut = async () => { if (n < 6) await page.screenshot({ path: z.pliki[n++], type: "jpeg", quality: 85 }); };
+  const zrzut = async () => { if (n < ${ILE}) await page.screenshot({ path: z.pliki[n++], type: "jpeg", quality: 85 }); };
   try {
     await page.mouse.move(2, 2);
     await page.goto(z.url, { waitUntil: "load", timeout: 20000 });
@@ -114,7 +119,7 @@ const plansza = async (a) => {
 };
 const kolejka = robie.slice();
 await Promise.all(Array.from({ length: 4 }, async () => { for (let a; (a = kolejka.shift());) await (o.pelne ? pelna : plansza)(a).catch((e) => dane[a.komponent].bledy.push(e.message)); }));
-for (const a of robie) for (let i = 0; i < 6; i++) fs.rmSync(plik(a, i), { force: true });
+for (const a of robie) for (let i = 0; i < ILE; i++) fs.rmSync(plik(a, i), { force: true });
 
 console.log(`Plansze: ${ukosnik(OUT)} (${o.pelne ? "sam pokaz w pełnym oknie" : "nad pomarańczową linią oryginał, pod nią nasz pokaz"})`);
 let zle = 0;

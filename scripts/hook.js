@@ -135,6 +135,19 @@ const HOOK = () => {
       if (!o) continue;
       P[fn] = function (...a) { if (cur != null && S.programs[cur]) S.programs[cur].draws++; return o.apply(this, a); };
     }
+    // three.js BatchedMesh rysuje przez rozszerzenie: bez tego główna bryła strony ma „0 rysowań”
+    const ge = P.getExtension;
+    P.getExtension = function (n) {
+      const x = ge.call(this, n);
+      if (x && /multi_draw$/i.test(n) && !x.__cap) {
+        x.__cap = true;
+        for (const fn of ["multiDrawArraysWEBGL", "multiDrawElementsWEBGL", "multiDrawArraysInstancedWEBGL", "multiDrawElementsInstancedWEBGL"]) {
+          const o = x[fn];
+          if (o) x[fn] = function (...a) { if (cur != null && S.programs[cur]) S.programs[cur].draws++; return o.apply(x, a); };
+        }
+      }
+      return x;
+    };
     for (const fn of ["texImage2D", "texStorage2D"]) {
       const o = P[fn];
       if (!o) continue;

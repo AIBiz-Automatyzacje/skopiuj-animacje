@@ -116,6 +116,11 @@ liczenie położeń i odbiera fokus.
   albo efekt gotowy już na starcie wygląda jak usterka. Na zerze jest widać treść (napis, poprzednia sekcja), a nie gładki kolor, przy 0,14
   coś już wyraźnie się rusza, a na końcu żadna połowa ekranu nie zostaje pusta, nawet gdy oryginał kończy pustką. Przejdź osiem pozycji:
   0, 0,14, 0,28, 0,42, 0,56, 0,7, 0,85, 1.
+- Obracany przedmiot, o który chodzi w scenie, jest rozpoznawalny w każdej pozycji od 0,28 do 1: obrót najwyżej ok. 35 stopni od przodu,
+  nic nie przykrywa jego środka. Podpis czytasz we wszystkich ośmiu pozycjach, bo tło pod nim jaśnieje w trakcie ruchu.
+- Pokaz sceny z przewijania buduj na prawdziwym przewijaniu: `.scena` z `overflow:hidden`, suwak ustawia jej `scrollTop`, komponent ma
+  opcję `scroller`. Działa wtedy `position: sticky` i ten sam kod co na stronie. Po zmianie wysokości treści (kroje) ustaw przewinięcie ponownie.
+- Na styku dwóch elementów nie mogą leżeć dwa takie same kolory z palety (wstęga i doniczka, postać i karta): kształt znika.
 - Linie etykiet i podpisy przy obracanym przedmiocie sprawdź na całej trasie: przy części kątów punkty zaczepienia wypadają na jednej prostej
   i linie zlewają się w jedną.
 - Wielkie napisy z ciasną interlinią: od drugiej linii w dół słowa bez kresek i kropek nad literami, ogonki tylko w ostatniej linii.
@@ -182,6 +187,7 @@ console.log(JSON.stringify({ errs }));
   Pokaz, który czeka na kliknięcie, przeciąganie albo kółko, dostaje kroki w `ROBOCZY/ruch-<partia>.json` (format na górze
   skryptu, opcja `--ruch`), tak żeby zrzuty pokazały ten sam moment animacji co klip. Oddaj ten plik prowadzącemu.
 - Obejrzyj swój pokaz także w pełnym oknie (`porownaj.mjs … --pelne`): na planszy nie widać wzoru, obwódek ani kroju.
+  Pokaz z suwakiem przejdź przez `--osiem`.
 - Poprawiasz w pętli, aż uczciwie dasz co najmniej 8,5/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
   napisz, co blokuje, zamiast zawyżać ocenę. Te same plansze ogląda potem prowadzący i wystawia własną ocenę.
 - Na koniec `node SKILL/scripts/przegladarka.mjs stop <UNIKALNA-NAZWA>`.

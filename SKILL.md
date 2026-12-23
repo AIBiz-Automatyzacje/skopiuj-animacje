@@ -168,7 +168,9 @@ zacznij od szybkiej.
 - `index.html` biblioteki powstaje od nowa przy każdej przebudowie raportu, więc raporty składasz po kolei, nie równolegle.
 - Strona, która nie wychodzi po dwóch próbach (captcha, pusty ekran, ciągle poszarpane nagrania), wypada z listy.
   Użytkownik dostaje jej nazwę i powód.
-- Długa robota w nocy: komputer nie może zasnąć (macOS: `caffeinate -i`, Windows: ustawienia zasilania).
+- Długa robota: laptop na zasilaczu (rozbiórka dwóch stron zjada ok. 60% baterii w półtorej godziny), komputer nie może zasnąć
+  (macOS: `caffeinate -i`, Windows: ustawienia zasilania). Przy przerwie zapisz `ROBOCZY/STAN.md`: co gotowe, co czeka, następny krok.
+- Rendery w Blenderze puszczasz po jednym na całym komputerze: trzy naraz zbiły wolną pamięć do 9%.
 
 ### Gdzie uruchomić sesję
 
@@ -231,7 +233,8 @@ Raportów i katalogów nie edytujesz ręcznie, bo następna przebudowa je nadpis
 - `scripts/init.sh`, `scripts/init.ps1`: sprawdzenie i instalacja narzędzi (macOS i Linux, Windows).
 - `scripts/rozpoznanie.mjs`: jedno uruchomienie na start (wejście, biblioteki, skrypty, style, płótna, shadery, klatki).
 - `scripts/nagraj.mjs`: nagranie scenariusza z kolejką, zamianą na mp4 i oceną płynności.
-- `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu, z `--pelne` sam pokaz w oknie 1440×900.
+- `scripts/porownaj.mjs`: plansze „oryginał nad naszym pokazem” dla każdego komponentu, z `--pelne` sam pokaz w oknie 1440×900,
+  z `--osiem` osiem równych pozycji suwaka w pełnym oknie.
 - `scripts/proba.mjs`: próba końcowa pokazów (mały, ramka raportu, telefon, telefon z suwakiem na końcu, ograniczony ruch, brak WebGL), po jednym arkuszu na próbę. Sam zamyka swoje przeglądarki.
 - `scripts/hook.js`: przechwytywanie shaderów (WebGL i WebGPU), uniformów, macierzy i płócien oraz funkcje wejścia na stronę.
 - `scripts/wspolne.mjs`: kolejka nagrań, ffmpeg i uruchamianie przeglądarki dla powyższych.
