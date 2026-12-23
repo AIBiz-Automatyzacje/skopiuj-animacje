@@ -174,28 +174,30 @@ INDEX = """<!doctype html>
 :root{--ink:#141414;--soft:#3d3a34;--muted:#6e6a61;--canvas:#faf8f4;--line:#e5e1d8;--orange:#e8590c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--canvas);background-image:linear-gradient(rgba(20,20,20,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,20,20,.045) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+.wrap{max-width:1680px;margin:0 auto;padding:0 28px}
 h1,h2{font-family:"Archivo Black",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.04em;line-height:.92;margin:0}
 h1{font-size:clamp(46px,10vw,160px);margin-top:20px;cursor:crosshair}
 h1 span{display:block}
 .eyebrow{font:700 12px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-header{padding:9vh 0 6vh}
+header{padding:9vh 0 6vh;overflow-x:clip}
 .lead{font-size:clamp(18px,1.6vw,22px);line-height:1.45;max-width:720px;color:var(--soft);margin:28px 0 0}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;padding-bottom:90px}
-a.site{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(20,20,20,.07);transition:transform .15s,box-shadow .15s}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 22px;padding-bottom:90px}
+.grid>div{display:flex;flex-direction:column}
+a.site{display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(20,20,20,.07);transition:transform .15s,box-shadow .15s}
 a.site:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--orange)}
 a.site video{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#e9dedb;border-bottom:1px solid var(--line)}
-a.site .b{padding:24px 26px 26px}
-a.site h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.03em}
-a.site p{margin:12px 0 0;color:var(--soft)}
-.nums{display:flex;gap:26px;margin-top:18px;padding-top:16px;border-top:2px solid var(--ink)}
-.nums b{font:400 30px/1 "Archivo Black",sans-serif;display:block}
-.nums span{font-size:13px;color:var(--muted)}
-.go{margin-left:auto;align-self:center;font:700 14px/1 Inter,sans-serif;color:var(--orange)}
+a.site .b{display:flex;flex-direction:column;flex:1;padding:18px 20px 20px}
+a.site h2{font-size:clamp(18px,1.5vw,25px);line-height:1.05;letter-spacing:-.03em;overflow-wrap:anywhere}
+a.site p{margin:10px 0 18px;font-size:14.5px;line-height:1.5;color:var(--soft)}
+.nums{display:flex;gap:18px;margin-top:auto;padding-top:14px;border-top:2px solid var(--ink)}
+.nums b{font:400 24px/1 "Archivo Black",sans-serif;display:block}
+.nums span{font-size:12px;color:var(--muted)}
+.go{margin-left:auto;align-self:center;font:700 13px/1 Inter,sans-serif;color:var(--orange);white-space:nowrap}
 .src{display:inline-block;margin:12px 0 0 4px;font:600 14px/1.3 Inter,sans-serif;color:var(--soft);text-decoration:none}
 .src:hover{color:var(--orange)}
 .src b{color:var(--ink)}
-@media (max-width:820px){.grid{grid-template-columns:1fr}}
+@media (max-width:1180px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header><div class="wrap">
   <div class="eyebrow">Biblioteka · __DATA__</div>
