@@ -102,7 +102,15 @@ try {
   const y0 = await page.evaluate(() => window.scrollY);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
   await sleep(700);
-  const y1 = await page.evaluate(() => window.scrollY);
+  let y1 = await page.evaluate(() => window.scrollY);
+  // Lenis bywa zatrzymany po wczytaniu (klasa lenis-stopped): próbujemy go ruszyć, inaczej wszystkie klatki są takie same.
+  if (y1 <= y0 && await page.evaluate(() => !!document.querySelector(".lenis-stopped"))) {
+    const start = await page.evaluate(() => { const l = window.lenis, o = l && typeof l.start === "function" ? l : l && l.current && typeof l.current.start === "function" ? l.current : null; if (o) o.start(); return !!o; });
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
+    await sleep(700);
+    y1 = await page.evaluate(() => window.scrollY);
+    D.lenis = y1 > y0 ? "Lenis był zatrzymany (klasa lenis-stopped), rozpoznanie ruszyło go przez start(). Zrób to samo w nagraniach." : "Lenis jest zatrzymany (klasa lenis-stopped)" + (start ? ", start() nie pomógł" : ", a obiektu lenis nie ma w window") + ": strona czeka na gest albo na koniec wejścia, użyj --wejscie albo dłuższego --czekaj.";
+  }
   D.przewijanie = y1 > y0 ? "prawdziwe (dokument się przewija)" : "udawane albo zablokowane (scrollY stoi, strona może liczyć zdarzenia kółka)";
   const h = Math.max(0, (await page.evaluate(() => document.documentElement.scrollHeight)) - 900);
   // Strona z wygładzanym przewijaniem przejeżdża mniej, niż kręci kółko: brakującą drogę rozkładamy na pozostałe klatki.
@@ -239,8 +247,11 @@ const ta = (u) => { try { return baza !== "" && new URL(u).pathname.startsWith(b
 m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u + (ta(u) ? " (ten sam początek adresu: obejrzyj też)" : "")));
 m.push("", "## Pobrane pliki", "", ...D.pliki.slice().sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 40).map((p) => `- ${p.plik || "nie pobrano"} (${p.kb === null ? "?" : p.kb + " kB"}) ${p.url.slice(0, 140)}`));
 m.push("", "Inne zasoby: " + (Object.entries(D.inne).map(([k, v]) => `${k} × ${v.ile}`).join(", ") || "brak") + " (adresy w dane.json).");
+const gify = Object.entries(D.inne).filter(([k]) => /gif/i.test(k)).flatMap(([, v]) => v.przyklady || []), ileGif = Object.entries(D.inne).filter(([k]) => /gif/i.test(k)).reduce((a, [, v]) => a + v.ile, 0);
+if (ileGif) m.push(`**Pliki GIF: ${ileGif}.** To one bywają animacją (litery w menu, logo). Pobierz je i rozłóż na klatki filtrem tile: ${gify.slice(0, 6).join(" ")}`);
 m.push("", `## Klatki na planszy (${kol} w wierszu)`, "", ...D.klatki.map((k, i) => `${i + 1}. ${k.plik}: ${k.opis}, y=${k.y}`));
 if (/^prawdziwe/.test(D.przewijanie || "") && D.koniecY < (D.wysokoscPo || 0) - 1800) m.push("", `**Uwaga: klatki nie dojechały do końca strony** (y=${D.koniecY} z ${D.wysokoscPo}). Resztę obejrzyj osobno albo zwiększ --klatek.`);
+if (D.lenis) m.push("", `**Uwaga: ${D.lenis}**`);
 if (D.bledy.length) m.push("", "## Błędy", "", ...D.bledy.map((b) => "- " + b));
 fs.writeFileSync(path.join(OUT, "ROZPOZNANIE.md"), m.join("\n") + "\n");
 console.log(`Gotowe: ${ukosnik(path.join(OUT, "ROZPOZNANIE.md"))} (klatek ${D.klatki.length}, skryptów i stylów ${D.pliki.length}, programów WebGL ${cap ? cap.programs.length : 0}, modułów WebGPU ${gpu.moduly.length}${D.bledy.length ? ", błędów " + D.bledy.length : ""})`);

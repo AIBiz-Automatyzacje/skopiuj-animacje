@@ -111,6 +111,10 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Bez progów w stylach strona może mieć osobny kod na telefon, wybierany po nagłówku przeglądarki (obys.agency). Wejdź wtedy z nagłówkiem
    telefonu (`page.setUserAgent`, `isMobile: true, hasTouch: true`) i porównaj adresy skryptów. Nagranie zacznij po `goto`, potem
    `page.reload()`: film zaczęty na pustej karcie ma zły kadr.
+   Adres podstrony, który wpisany wprost daje 404 albo 403, sprawdź jeszcze przez kliknięcie w menu (dontboardme.com). Podstron ukrytych przed
+   menu szukaj w skryptach, w obiekcie z trasami: na matvoyce.tv był tam /playground z trzema animacjami. Każda podstrona dostaje własny folder
+   roboczy, bo rozpoznanie zapisuje zawsze do `<folder>/rozpoznanie/` i nadpisałoby stronę główną.
+   Plik Lottie (`.json` w zasobach albo wskazany w kodzie) ma warstwy i klucze dokładniejsze niż klatki. Animowany GIF rozłóż na klatki (`tile`).
    Plik `*.theatre-project-state*.json` w zasobach (Theatre.js) zawiera wszystkie klucze kamery i krzywe, dokładniej niż nagranie.
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
@@ -128,7 +132,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
    bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Wartości z kodu potwierdź na klatkach, bo
    biblioteka potrafi zmienić efekt (GSAP zaokrąglał rysowanie ścieżki i skakała). W anime.js lista kroków bez własnych czasów
-   dzieli `duration` po równo: 750 ms i dwa kroki to 375 ms na krok. Samego kodu nie przepisujesz,
+   dzieli `duration` po równo: 750 ms i dwa kroki to 375 ms na krok. GSAP bez podanych wartości to `power1.out` i 0,5 s. Samego kodu nie przepisujesz,
    komponent powstaje od zera.
 5. **Klipy.** Jeden na animację, numer w nazwie zgodny ze spisem.
 6. **Spis, opis strony, mapa.** Zapisz `animacje.json` i `site.json`, wytnij klatki mapy.

@@ -50,6 +50,7 @@ def check(folder: Path, vocab: list, etap1: bool = False) -> tuple:
 
     komp = folder / "komponenty"
     featured, clip_bytes = [], 0
+    names: dict = {}  # nazwa funkcji globalnej albo id stylu -> komponent, który ją zajął
     for a in anim:
         tag = f"animacja {a.get('nr')}"
         for key in ("klip", "nazwa", "co", "jak", "parametry"):
@@ -82,6 +83,11 @@ def check(folder: Path, vocab: list, etap1: bool = False) -> tuple:
             code = src.read_text(encoding="utf-8")
             if not re.search(r"Użycie\b[^\n:]*:", code[:3000]):
                 err.append(f"{slug}.js: w komentarzu na górze brakuje bloku „Użycie:”")
+            taken = [("funkcja", n) for n in dict.fromkeys(re.findall(r"^(?:async )?function\s*\*?\s*(\w+)", code, re.M))]
+            taken += [("id stylu", n) for n in dict.fromkeys(re.findall(r"\b(?:st|css|style|sheet)\.id\s*=\s*[\"'`]([\w-]+)[\"'`]", code))]
+            for kind, n in taken:
+                if names.setdefault((kind, n), slug) != slug:
+                    err.append(f"{slug}.js: {kind} „{n}” jest już w {names[(kind, n)]}.js, wklejone razem popsują się nawzajem")
             if "destroy" not in code:
                 err.append(f"{slug}.js: brak destroy()")
             if "prefers-reduced-motion" not in code:

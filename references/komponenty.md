@@ -69,6 +69,10 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
 - Nakładka świetlna (połysk, hologram): ciemny kontur pod nią ma zostać ciemny, a krawędź pasa miękka. Porównaj z klatką oryginału w powiększeniu.
 - Kopie elementów w karuzeli bez końca: `aria-hidden` i `tabindex="-1"`, nie `inert`, bo ten wyłącza też kliknięcie.
 - `showModal()` otwarte z kodu pokazuje obwódkę na pierwszym przycisku: daj oknu `tabIndex = -1` i `focus()`.
+- `<dialog>`: `autofocus` ustawiaj dopiero tuż przed `showModal()`. Pokaz w pętli otwiera okno cicho (sam atrybut `open`), bo inaczej ramka raportu
+  zgłasza błąd fokusu, a pętla zabiera fokus czytelnikowi.
+- Zmienna CSS w `:root` liczona z innej zmiennej (`--s: var(--skala, 1)`) bierze wartość z `:root`, nie z elementu. Błąd wychodzi dopiero w małym oknie.
+- Skala z najazdu, `font-size` i szerokość liter: na czas pomiaru `transition:none` także na odziedziczonym tekście w środku.
 - Wygląd własnego przycisku dawaj na znacznik w jego środku: reguła `button{…}` strony wygrywa z `:where()`.
 - Nazwy w kodzie po angielsku, komentarze po polsku, bez półpauz i myślników jako przerywników zdań.
 
@@ -151,6 +155,12 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
 - Efekt, który rośnie z punktu, na zerze pokazuje mały początek, a nie od razu wielką plamę.
 - Krój tytułów obejrzyj z ą, ę, ł, ś, ż, zanim go wybierzesz: w grubym kroju z obwódką „ł” czyta się jak „t”, tak samo „ił” przy ciasnych odstępach („zapalił” jako „zapalit”). Napis z obwódką mniejszy
   niż ok. 40 px zlewa się w plamę, wtedy zwykły ciemny tekst. Znak zasłonięty do połowy (rok za kartami) ma być czytelny po widocznej części.
+- Krój ze zmienną szerokością: zwężone N i M w grubej odmianie robią się pełnym klockiem i czytają jak H („RANA” jako „RAHA”). Daj im większą
+  najmniejszą szerokość i oceń napis w wielkości karty raportu, nie w pełnym oknie. Litery w osobnych polach tracą odstępy z kroju, więc zmierz prześwity.
+- Bohater ma inny odcień niż tło (musztardowy kłębek na jasnożółtym ginie). Pary kolorów rozpisz przed budową.
+- Stałe podpisy u góry i przewijana treść nie spotykają się, także na telefonie z suwakiem na końcu. Naklejki przy haśle nie zasłaniają pierwszej
+  ani ostatniej litery.
+- Odręczna podpowiedź ma `pointer-events:none`, a pokaz na kliknięcie sprawdzasz prawdziwym `page.mouse.click`, bo podpowiedź nad przyciskiem zabiera klik.
 - Obrazy z modelu 3D obejrzyj w pełnym oknie: kanciaste schodki na brzegu drogi albo wody, wygięte deski, kulki bez łodygi. Brzeg zasłoń trawą
   albo zaokrąglij siatkę. Renderuj w rozmiarze okna 1440 px, przedmiot od razu na przezroczystym tle.
 - Obracany przedmiot, o który chodzi w scenie, jest rozpoznawalny w każdej pozycji od 0,28 do 1: obrót najwyżej ok. 35 stopni od przodu,
