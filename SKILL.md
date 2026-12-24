@@ -145,7 +145,8 @@ Gdy strona nie ma płócien, partia B to sceny z przewijania i bryły w CSS, a g
 zrób je sam przed startem autorów i połóż w `ROBOCZY/wspolne/` razem z krótką notatką: paleta, kreska, bohater, znak marki, pas z suwakiem (patrz „Zasady dla demo” w `komponenty.md`)
 osobny tytuł dla każdego pokazu i lista haseł, liczb oraz układów oryginału, których nie wolno powtórzyć ani przetłumaczyć. Bohatera ze zdjęć albo modelu 3D
 najlepiej wyrenderować raz (np. Blenderem, jeśli jest) i wbudować w pokazy jako data URI, do ok. 700 KB na pokaz. Bez tego dwóch
-autorów maluje to samo niebo i wychodzi różnie. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
+autorów maluje to samo niebo i wychodzi różnie. Gotowy znak, bohatera i każdy obraz
+z napisem obejrzyj na całym ekranie przed startem autorów: ich wada wraca później w kilkunastu pokazach. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
 i tuszu”.
 
 W instrukcji dla każdego subagenta zapisz: niczego nie kasuj w trakcie pracy. Polecenie z `rm`, zwłaszcza razem z długim

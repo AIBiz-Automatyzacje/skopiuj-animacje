@@ -114,6 +114,11 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Adres podstrony, który wpisany wprost daje 404 albo 403, sprawdź jeszcze przez kliknięcie w menu (dontboardme.com). Podstron ukrytych przed
    menu szukaj w skryptach, w obiekcie z trasami: na matvoyce.tv był tam /playground z trzema animacjami. Każda podstrona dostaje własny folder
    roboczy, bo rozpoznanie zapisuje zawsze do `<folder>/rozpoznanie/` i nadpisałoby stronę główną.
+   Przejrzyj też adresy z mapy strony wypisane w rozpoznaniu i otwórz jeden nieistniejący adres: strona błędu miewa własną animację 3D albo całą grę
+   (m0r1m1ch1.com, 6g-studio.com), a jej skrypt dociąga się dopiero tam.
+   Ruch odpalany własnym zdarzeniem (atrybuty `data-*-on`, `dispatchEvent` w kodzie) wywołasz przez `document.dispatchEvent(new Event("…"))`,
+   bez wysyłania formularza.
+   Napis „sound on” w nagłówku to przełącznik, nie bramka: pierwsze kliknięcie tylko włącza dźwięk, więc kliknij raz w puste miejsce przed nagraniem.
    Plik Lottie (`.json` w zasobach albo wskazany w kodzie) ma warstwy i klucze dokładniejsze niż klatki. Animowany GIF rozłóż na klatki (`tile`).
    Plik `*.theatre-project-state*.json` w zasobach (Theatre.js) zawiera wszystkie klucze kamery i krzywe, dokładniej niż nagranie.
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
@@ -132,7 +137,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    wpis `sourceMappingURL` oznacza, że strona udostępnia mapę źródeł z czytelnymi plikami. Z kodu strony
    bierzesz wartości i zrozumienie mechanizmu (czasy, krzywe, kolejność kroków). Wartości z kodu potwierdź na klatkach, bo
    biblioteka potrafi zmienić efekt (GSAP zaokrąglał rysowanie ścieżki i skakała). W anime.js lista kroków bez własnych czasów
-   dzieli `duration` po równo: 750 ms i dwa kroki to 375 ms na krok. GSAP bez podanych wartości to `power1.out` i 0,5 s. Samego kodu nie przepisujesz,
+   dzieli `duration` po równo: 750 ms i dwa kroki to 375 ms na krok. GSAP bez podanych wartości to `power1.out` i 0,5 s,
+   a `power1` do `power4` to kolejno potęga druga, trzecia, czwarta i piąta. Samego kodu nie przepisujesz,
    komponent powstaje od zera.
 5. **Klipy.** Jeden na animację, numer w nazwie zgodny ze spisem.
 6. **Spis, opis strony, mapa.** Zapisz `animacje.json` i `site.json`, wytnij klatki mapy.

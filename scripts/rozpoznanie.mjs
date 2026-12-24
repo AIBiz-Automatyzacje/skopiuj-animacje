@@ -58,11 +58,18 @@ cdp.on("Animation.animationStarted", (e) => {
   (css[k] = css[k] || { typ: a.type, nazwa: a.name, ms: s.duration, krzywa, opoznienie: s.delay, ile: 0 }).ile++;
 });
 let nr = 0;
+// Pozycja przewijania: dokument albo największy przewijany element w środku strony (m0r1m1ch1.com: scrollY stoi, jedzie [data-scroller]).
+const poz = () => page.evaluate(() => {
+  const S = window.scrollY, H = document.documentElement.scrollHeight - window.innerHeight;
+  const e = [...document.querySelectorAll("body, body *")].filter((x) => x.clientHeight > window.innerHeight * 0.6 && x.clientWidth > window.innerWidth * 0.5 && x.scrollHeight > x.clientHeight + 80 && /auto|scroll/.test(getComputedStyle(x).overflowY)).sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+  if (!e || H > 80) return { y: S, h: Math.max(0, H) };
+  return { y: Math.round(e.scrollTop), h: e.scrollHeight - e.clientHeight, kto: e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(" ")[0] : "") + [...e.attributes].filter((a) => a.name.startsWith("data-")).slice(0, 2).map((a) => "[" + a.name + "]").join("") };
+});
 const zrzut = async (opis) => {
   const plik = String(nr).padStart(2, "0") + ".jpg";
   try {
     await page.screenshot({ path: OUT + plik, type: "jpeg", quality: 80 });
-    D.klatki.push({ plik, opis, y: await page.evaluate(() => Math.round(window.scrollY)) });
+    D.klatki.push({ plik, opis, y: Math.round((await poz()).y) });
     nr++;
   } catch (e) { D.bledy.push("zrzut " + opis + ": " + String(e).slice(0, 100)); }
 };
@@ -99,32 +106,33 @@ try {
   await saveFile(${JSON.stringify(przedrostek + "dok.json")}, JSON.stringify(dok));
   // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
   await page.mouse.move(720, 450);
-  const y0 = await page.evaluate(() => window.scrollY);
+  const y0 = (await poz()).y;
   for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
   await sleep(700);
-  let y1 = await page.evaluate(() => window.scrollY);
+  let y1 = (await poz()).y;
   // Lenis bywa zatrzymany po wczytaniu (klasa lenis-stopped): próbujemy go ruszyć, inaczej wszystkie klatki są takie same.
   if (y1 <= y0 && await page.evaluate(() => !!document.querySelector(".lenis-stopped"))) {
     const start = await page.evaluate(() => { const l = window.lenis, o = l && typeof l.start === "function" ? l : l && l.current && typeof l.current.start === "function" ? l.current : null; if (o) o.start(); return !!o; });
     for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
     await sleep(700);
-    y1 = await page.evaluate(() => window.scrollY);
+    y1 = (await poz()).y;
     D.lenis = y1 > y0 ? "Lenis był zatrzymany (klasa lenis-stopped), rozpoznanie ruszyło go przez start(). Zrób to samo w nagraniach." : "Lenis jest zatrzymany (klasa lenis-stopped)" + (start ? ", start() nie pomógł" : ", a obiektu lenis nie ma w window") + ": strona czeka na gest albo na koniec wejścia, użyj --wejscie albo dłuższego --czekaj.";
   }
-  D.przewijanie = y1 > y0 ? "prawdziwe (dokument się przewija)" : "udawane albo zablokowane (scrollY stoi, strona może liczyć zdarzenia kółka)";
-  const h = Math.max(0, (await page.evaluate(() => document.documentElement.scrollHeight)) - 900);
+  const trasa = await poz();
+  D.przewijanie = y1 > y0 ? (trasa.kto ? "prawdziwe, ale przewija się element " + trasa.kto + " (trasa " + trasa.h + " px), nie dokument: w nagraniach czytaj i ustawiaj jego scrollTop" : "prawdziwe (dokument się przewija)") : trasa.kto ? "zablokowane: element " + trasa.kto + " ma trasę " + trasa.h + " px, ale stoi, więc strona pewnie dalej czeka na wejście (powtórz z --czekaj 12 albo --wejscie)" : "udawane albo zablokowane (scrollY stoi, strona może liczyć zdarzenia kółka)";
+  const h = trasa.h;
   // Strona z wygładzanym przewijaniem przejeżdża mniej, niż kręci kółko: brakującą drogę rozkładamy na pozostałe klatki.
   let stoi = 0, skutek = 1;
   for (let k = 0; k < KLATEK && stoi < 2; k++) {
-    const przed = await page.evaluate(() => window.scrollY);
+    const przed = (await poz()).y;
     const cel = y1 > y0 ? Math.max(300, (h - przed) / (KLATEK - k)) : 900, naKlatke = Math.min(cel / skutek, cel * 4), razy = Math.ceil(naKlatke / 300);
     for (let i = 0; i < razy; i++) { await page.mouse.wheel({ deltaY: naKlatke / razy }); await sleep(40); }
     await sleep(650);
-    const po = await page.evaluate(() => window.scrollY);
+    const po = (await poz()).y;
     if (y1 > y0) { stoi = po <= przed ? stoi + 1 : 0; if (po > przed && po < h - 5) skutek = Math.max(0.25, Math.min(1.5, (skutek + (po - przed) / naKlatke) / 2)); }
     if (!stoi) await zrzut("przewinięcie " + (k + 1));
   }
-  D.koniecY = await page.evaluate(() => Math.round(window.scrollY));
+  D.koniecY = Math.round((await poz()).y);
   D.wysokoscPo = await page.evaluate(() => document.documentElement.scrollHeight);
   D.cap = await page.evaluate(() => window.__cap || null);
   D.rytm = await page.evaluate(() => { const t = (window.__rytm || { t: [] }).t.slice(-600); return t.length > 1 ? +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1) : null; });
@@ -188,12 +196,12 @@ if (fs.existsSync(dokPlik)) {
   fs.rmSync(dokPlik);
 }
 const progi = {};
-for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.readFileSync(path.join(OUT, "style", n), "utf8").matchAll(/@media[^{]*?(?:max-width\s*:|width\s*<=?)\s*([\d.]+)(px|r?em)/g)) {
+for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.readFileSync(path.join(OUT, "style", n), "utf8").matchAll(/@media[^{]*?(?:max-width\s*:|width\s*<=?)\s*(?:(?:min|max)\(\s*)?([\d.]+)(px|r?em)/g)) {
   const px = Math.round(Number(x[1]) * (x[2] === "px" ? 1 : 16));
   if (px >= 320 && px <= 1100) progi[px] = (progi[px] || 0) + 1;
 }
 // Style pisane od telefonu w górę mają same `min-width` (shopify.com): układ na telefon kończy się 1 px niżej.
-for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.readFileSync(path.join(OUT, "style", n), "utf8").matchAll(/@media[^{]*?(?:min-width\s*:|width\s*>=?)\s*([\d.]+)(px|r?em)/g)) {
+for (const n of fs.readdirSync(path.join(OUT, "style"))) for (const x of fs.readFileSync(path.join(OUT, "style", n), "utf8").matchAll(/@media[^{]*?(?:min-width\s*:|width\s*>=?)\s*(?:(?:min|max)\(\s*)?([\d.]+)(px|r?em)/g)) {
   const px = Math.round(Number(x[1]) * (x[2] === "px" ? 1 : 16)) - 1;
   if (px >= 320 && px <= 1100) progi[px] = (progi[px] || 0) + 1;
 }
@@ -245,6 +253,17 @@ m.push("", "## Przypięte elementy", "", ...(s.przypiete || []).map((e) => `- ${
 const baza = new URL(adres).pathname.replace(/\/+$/, ""); // podstrony tej samej kampanii miewają osobne, efektowne animacje
 const ta = (u) => { try { return baza !== "" && new URL(u).pathname.startsWith(baza + "/") && new URL(u).pathname.length > baza.length + 1; } catch { return false; } };
 m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u + (ta(u) ? " (ten sam początek adresu: obejrzyj też)" : "")));
+// Podstrony bez odnośnika na stronie: m0r1m1ch1.com trzymał osiem najlepszych animacji pod adresami znanymi tylko z mapy strony.
+const mapa = async () => {
+  if (!/^https?:/.test(adres)) return [];
+  const O = new URL(adres).origin, daj = (u) => fetch(u, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+  const loc = (t) => [...t.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/g)].map((x) => x[1].replace(/&amp;/g, "&")).filter((u) => u.startsWith(O));
+  const start = [...new Set([...[...(await daj(O + "/robots.txt")).matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((x) => x[1]), O + "/sitemap.xml", O + "/sitemap-index.xml"])].filter((u) => u.startsWith(O)).slice(0, 4);
+  const p1 = (await Promise.all(start.map(daj))).flatMap(loc), xml = [...new Set(p1.filter((u) => /\.xml$/i.test(u)))].slice(0, 5);
+  return [...new Set([...p1.filter((u) => !/\.xml$/i.test(u)), ...(await Promise.all(xml.map(daj))).flatMap(loc)])];
+};
+const bezKoncowki = (u) => u.split("#")[0].replace(/\/+$/, ""), znane = new Set([adres, D.adres, ...(s.podstrony || [])].map(bezKoncowki)), zMapy = (await mapa()).filter((u) => !znane.has(bezKoncowki(u)));
+if (zMapy.length) m.push("", "Adresy z mapy strony (sitemap), do których nie ma odnośnika na stronie startowej:", "", ...zMapy.slice(0, 40).map((u) => "- " + u + (ta(u) ? " (ten sam początek adresu: obejrzyj też)" : "")), ...(zMapy.length > 40 ? [`- i ${zMapy.length - 40} innych`] : []));
 m.push("", "## Pobrane pliki", "", ...D.pliki.slice().sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 40).map((p) => `- ${p.plik || "nie pobrano"} (${p.kb === null ? "?" : p.kb + " kB"}) ${p.url.slice(0, 140)}`));
 m.push("", "Inne zasoby: " + (Object.entries(D.inne).map(([k, v]) => `${k} × ${v.ile}`).join(", ") || "brak") + " (adresy w dane.json).");
 const gify = Object.entries(D.inne).filter(([k]) => /gif/i.test(k)).flatMap(([, v]) => v.przyklady || []), ileGif = Object.entries(D.inne).filter(([k]) => /gif/i.test(k)).reduce((a, [, v]) => a + v.ile, 0);

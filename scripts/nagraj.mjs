@@ -95,8 +95,8 @@ try {
 } catch (e) { koniec(e.message + `. Surowe nagranie zostało: ${webm}`); }
 fs.rmSync(webm, { force: true });
 
-// Klatki filmu różniące się od poprzedniej: mało przy ciągłym ruchu oznacza, że nagranie nie nadążało.
-const dec = await uruchom("ffmpeg", ["-hide_banner", "-nostdin", "-i", mp4, "-vf", "scale=320:-2,mpdecimate", "-an", "-f", "null", "-"], { cicho: true });
+// Klatki filmu różniące się od poprzedniej (progi czułe na cienkie linie i małe przedmioty, domyślne liczyły je jako bezruch): mało przy ciągłym ruchu oznacza, że nagranie nie nadążało.
+const dec = await uruchom("ffmpeg", ["-hide_banner", "-nostdin", "-i", mp4, "-vf", "scale=720:-2,mpdecimate=hi=192:lo=96:frac=0.004", "-an", "-f", "null", "-"], { cicho: true });
 const rozne = Number((dec.err.match(/frame=\s*(\d+)/g) || []).pop()?.replace(/\D/g, "")) || 0;
 miejsce.oddaj();
 const sek = await dlugosc(mp4);

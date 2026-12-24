@@ -177,6 +177,11 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
 - Drobny podpis nie leży na wzorze (dywan, pierścień, faktura): przenieś go na gładkie miejsce albo przyciemnij tło.
 - Efekt konturów (kreda, szkic) na ciemnym obrazie gubi przedmioty z cienia: licz kontur z jasności po podniesieniu cieni.
 - Na styku dwóch elementów nie mogą leżeć dwa takie same kolory z palety (wstęga i doniczka, postać i karta): kształt znika.
+- Jasny metal nie jest czystą bielą: najjaśniejsze miejsca trzymaj ok. `#E6E6E2`, a szarości rozciągnij na całą bryłę. Prześwietlona wygląda od tyłu
+  jak wycinanka. W napisie 3D przód, boki i krawędź mają trzy różne jasności, inaczej przy obrocie cyfra zlewa się w klocek.
+- Przedmiot rozcięty na połówki dostaje własne zakończenia (zaokrąglone końce), bo proste cięcie wygląda w drodze jak ucięty obrazek.
+- Podpisy scen, które mieszają się plamami albo pasami, stoją w różnych miejscach kadru: „5:40” i „12:15” w tym samym rogu dawały fałszywe „5:45”.
+- Postać obok listy nie zasłania nazw w żadnej chwili pętli. Kadr na telefonie nie ucina napisu na obrazku w połowie: cały albo wcale.
 - Linie etykiet i podpisy przy obracanym przedmiocie sprawdź na całej trasie: przy części kątów punkty zaczepienia wypadają na jednej prostej
   i linie zlewają się w jedną.
 - Wielkie napisy z ciasną interlinią: od drugiej linii w dół słowa bez kresek i kropek nad literami, ogonki tylko w ostatniej linii.

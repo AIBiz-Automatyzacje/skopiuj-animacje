@@ -69,11 +69,11 @@ const W = Object.assign({}, ...wyniki);
 for (const [nazwa, w, h] of PROBY) {
   const sa = slugi.filter((s) => fs.existsSync(plik(s, nazwa)));
   if (!sa.length) continue;
-  const kw = 300, kh = Math.round((300 * h) / w / 2) * 2, kol = Math.min(6, sa.length);
+  const kw = sa.length <= 2 ? 600 : sa.length <= 4 ? 450 : 300, kh = Math.round((kw * h) / w / 2) * 2, kol = sa.length === 7 || sa.length === 8 ? 4 : Math.min(6, sa.length);
   await ffmpeg([...sa.flatMap((s) => ["-i", plik(s, nazwa)]), "-filter_complex", `concat=n=${sa.length}:v=1:a=0,scale=${kw}:${kh},tile=${kol}x${Math.ceil(sa.length / kol)}:padding=4:color=white`, "-frames:v", "1", "-q:v", "3", path.join(OUT, nazwa + ".jpg")]);
   for (const s of sa) fs.rmSync(plik(s, nazwa), { force: true });
 }
-console.log(`Arkusze: ${ukosnik(OUT)} (${PROBY.map((p) => p[0]).join(", ")}), po 6 w wierszu: ${slugi.join(", ")}`);
+console.log(`Arkusze: ${ukosnik(OUT)} (${PROBY.map((p) => p[0]).join(", ")}), kolejność: ${slugi.join(", ")}`);
 const zle = slugi.filter((s) => (W[s] || ["brak wyniku"]).length);
 for (const s of zle) console.log(`  ${s}: ${(W[s] || ["brak wyniku"]).join(" | ")}`);
 if (!zle.length) console.log("Błędów w konsoli: 0");
