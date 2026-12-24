@@ -211,7 +211,7 @@ Przykład: `SKILL/assets/przyklad-site.json`. Pola:
 - `nazwa` (jak strona się nazywa), `url` (pełny adres z `https://`), `opis` (2 zdania: czyja to strona i co ją wyróżnia).
 - `technologie_opis` (2 zdania: z czego strona jest zbudowana) i `technologie`: 4 do 6 pozycji
   `{"nazwa", "etykieta", "opis"}`, gdzie etykieta to krótki konkret („wersja 3.12”, „78 shaderów”, „bez GSAP”).
-- `mapa`: kolejne etapy wizyty na stronie (5 do 7), od wejścia do ostatniego ekranu. Raport pokazuje je jako
+- `mapa`: kolejne etapy wizyty na stronie (5 do 12, tyle, ile ekranów naprawdę coś pokazuje), od wejścia do ostatniego ekranu. Pierwszy to prawdziwy ekran startowy z nagłówkiem i znakiem rozpoznawczym, nie moment z przewijania. Raport pokazuje je jako
   klatki z numerami animacji, a najazd na numer odtwarza w klatce klip tej animacji.
 
 ```json
@@ -223,8 +223,9 @@ Przykład: `SKILL/assets/przyklad-site.json`. Pola:
   `ffmpeg -v error -y -ss 2 -i ROOT/klipy/02-wejscie.mp4 -frames:v 1 -vf scale=720:450 -q:v 3 ROOT/mapa/k2.jpg`.
 - `punkty`: każda animacja ze spisu dokładnie raz, `x` i `y` w procentach szerokości i wysokości klatki,
   w miejscu, gdzie animację widać. Numery nie mogą na siebie nachodzić (odstęp co najmniej 8 punktów procentowych).
-- Kilka animacji z różnych ekranów, których nie da się pokazać na jednej klatce: klatka-kolaż 2 × 2 z czterech
-  zrzutów (filtry `hstack` i `vstack`), numer w prawym górnym rogu każdej ćwiartki.
+- Jeden krok to jeden pełny ekran. Kolaż 2 × 2 ma w raporcie ćwiartki po ok. 190 px i nic na nich nie widać: dołóż krok zamiast kolażu.
+  Wyjątek: dwa ekrany telefonu obok siebie.
+- Numer stoi obok liter nagłówka, przycisku i podpisu, nie na nich.
 - Pozycje licz na samej klatce (720 × 450), nie na pomniejszonej planszy z wielu klatek: `x = lewa krawędź
   elementu / 720 × 100`. Najpewniej zmierzyć element w czasie nagrania (`getBoundingClientRect()` w oknie
   1440 × 900 daje te same procenty).

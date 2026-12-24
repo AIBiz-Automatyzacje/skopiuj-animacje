@@ -110,6 +110,10 @@ try {
   });
   const dok = await page.evaluate(() => ({ html: document.documentElement.outerHTML.slice(0, 3e6), css: [...document.querySelectorAll("style")].map((s) => s.textContent).filter(Boolean).join("\\n/* ---- kolejny <style> ---- */\\n").slice(0, 3e6), js: [...document.querySelectorAll("script:not([src])")].filter((s) => !s.type || /javascript|module|worker|text\\/plain/i.test(s.type)).map((s) => s.textContent.trim()).filter(Boolean) }));
   await saveFile(${JSON.stringify(przedrostek + "dok.json")}, JSON.stringify(dok));
+  // okienko <dialog>, które strona otwiera sama po chwili, blokuje przewijanie i zasłania wszystkie klatki (viralx.in): zamykamy je jak gość, klawiszem Escape
+  const okienko = () => page.evaluate(() => { const d = document.querySelector("dialog[open]"); return d ? (d.innerText || "").trim().replace(/\\s+/g, " ").slice(0, 80) || "bez tekstu" : null; });
+  const ok1 = await okienko();
+  if (ok1) { await page.keyboard.press("Escape"); await sleep(900); const zostalo = await okienko(); D.okienko = "strona sama otworzyła okienko „" + ok1 + "”, " + (zostalo ? "Escape go nie zamknął: zamknij je krzyżykiem przez --wejscie, bo klatki mogą pokazywać tylko okienko" : "rozpoznanie zamknęło je klawiszem Escape. Zrób to samo w nagraniach, wraca przy każdym nowym profilu przeglądarki") + "."; }
   // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
   await page.mouse.move(720, 450);
   // długie wejście trzyma Lenisa w miejscu (OFF+BRAND ok. 9 s): poczekaj, zanim uznasz przewijanie za zablokowane
@@ -292,6 +296,7 @@ if (ileGif) m.push(`**Pliki GIF: ${ileGif}.** To one bywają animacją (litery w
 m.push("", `## Klatki na planszy (${kol} w wierszu)`, "", ...D.klatki.map((k, i) => `${i + 1}. ${k.plik}: ${k.opis}, y=${k.y}`));
 if (/^prawdziwe/.test(D.przewijanie || "") && D.koniecY < (D.wysokoscPo || 0) - 1800) m.push("", `**Uwaga: klatki nie dojechały do końca strony** (y=${D.koniecY} z ${D.wysokoscPo}). Resztę obejrzyj osobno albo zwiększ --klatek.`);
 if (D.lenis) m.push("", `**Uwaga: ${D.lenis}**`);
+if (D.okienko) m.push("", `**Uwaga: ${D.okienko}**`);
 if (D.bledy.length) m.push("", "## Błędy", "", ...D.bledy.map((b) => "- " + b));
 fs.writeFileSync(path.join(OUT, "ROZPOZNANIE.md"), m.join("\n") + "\n");
 console.log(`Gotowe: ${ukosnik(path.join(OUT, "ROZPOZNANIE.md"))} (klatek ${D.klatki.length}, skryptów i stylów ${D.pliki.length}, programów WebGL ${cap ? cap.programs.length : 0}, modułów WebGPU ${gpu.moduly.length}${D.bledy.length ? ", błędów " + D.bledy.length : ""})`);

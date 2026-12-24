@@ -102,7 +102,9 @@ ostatniej zmiany) i zapytaj, co zrobić:
 - **nadpisać**: stary folder znika, rozbiórka idzie od zera w tym samym miejscu;
 - **uzupełnić** (gdy to szybka rozbiórka, zwykle 6 animacji): zostają numery, nazwy, klipy i nazwy funkcji z opcjami, nowe animacje idą od
   następnego numeru, a stare pokazy przechodzą tę samą kontrolę co nowe. Etap 1 robisz od nowa na całej stronie, propozycje zapisujesz
-  w osobnym pliku, a każdy stary plik przed zmianą kopiujesz do `ROBOCZY/stare/`. Zmianę domyślnego działania starego komponentu zgłaszasz;
+  w osobnym pliku, a każdy stary plik przed zmianą kopiujesz do `ROBOCZY/stare/`. Zmianę domyślnego działania starego komponentu zgłaszasz.
+  Najpierw sprawdź, czy pod adresem jest wciąż ta sama strona (tytuł, nazwy skryptów i stylów, ekran startowy obok starego klipu). Gdy zbudowano ją
+  od nowa, stare animacje zostają z dopiskiem „z wersji strony z <data>”, nowe opisują obecną, a mapa pokazuje najpierw obecną, potem dawną;
 - **zapisać obok**: nowy folder `<strona>-2` (albo kolejny wolny numer), stary zostaje nietknięty;
 - **przerwać**.
 
@@ -165,6 +167,10 @@ zapisujesz narzędziem do zapisu plików i uruchamiasz osobnym krótkim poleceni
 (`$SK`, `${(f)L}`), bez pętli i bez `cd` na początku (`cd folder; grep …`), z pełnymi ścieżkami: to samo pytanie wywołuje polecenie,
 którego zabezpieczenie nie umie odczytać. Wiadomość do pracującego subagenta dochodzi dopiero po jego turze, więc wszystkie zakazy są w pierwszym zleceniu.
 Zakaz obowiązuje też Ciebie: pytanie w głównej sesji zatrzymuje całą robotę.
+
+W tym samym zleceniu zapisz: pełny raport idzie do `ROBOCZY/<partia>/RAPORT.md`, a w odpowiedzi tylko ścieżka i oceny (długie odpowiedzi
+dochodzą ucięte), najwyżej jeden Blender na całym komputerze i jedna przeglądarka na autora. Wspólne pliki (style, sceny, przedmioty)
+obejrzyj sam na stronie próbnej w kilku chwilach ruchu, w poziomie i w pionie, zanim dostaną je autorzy: błąd wraca potem w każdym pokazie.
 
 Etap 4 zostaje w głównej rozmowie: to Ty oglądasz plansze i odsyłasz komponenty do poprawki (temu samemu
 subagentowi, bo zna już oryginał).

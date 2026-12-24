@@ -178,6 +178,13 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
   najmniejszą szerokość i oceń napis w wielkości karty raportu, nie w pełnym oknie. Litery w osobnych polach tracą odstępy z kroju, więc zmierz prześwity.
 - Ekran dotykowy: podpowiedź mówi o palcu („przesuń palcem w bok”, „dotknij nazwy”), nie o kursorze, kółku ani spacji, a gest naprawdę uruchamia efekt
   i po puszczeniu palca efekt wraca do spoczynku. Sprawdź to prawdziwym dotykiem (`Input.dispatchTouchEvent`), bo najazd na telefonie nie działa.
+  Efekt idący za palcem słucha `touchmove` (passive) i `touchend`: `pointermove` po kilku pikselach kończy się na `pointercancel`, bo przeglądarka
+  przejmuje przewijanie. Gest na przytrzymanie nie liczy przypadkowego stuknięcia (poniżej ok. 0,3 s).
+- Tekst nad rosnącym zdjęciem gaśnie w całości, zanim zdjęcie do niego dojdzie, a gdy tło zmienia się z ciemnego na jasne, tekst zmienia kolor razem z nim:
+  sprawdź kontrast w środku przejścia, nie tylko na końcach. Przewijana treść nie przejeżdża pod stałym napisem w rogu.
+- Krzywe GSAP w CSS (numer w nazwie jest o jeden mniejszy niż potęga: power2 to sześcian):
+  power1 in (.11,0,.5,0), out (.5,1,.89,1), inOut (.45,0,.55,1) · power2 in (.32,0,.67,0), out (.33,1,.68,1), inOut (.65,0,.35,1) ·
+  power3 in (.5,0,.75,0), out (.25,1,.5,1), inOut (.76,0,.24,1) · power4 in (.64,0,.78,0), out (.22,1,.36,1), inOut (.83,0,.17,1).
 - Karty i zdjęcia na 390 px nie stykają się w żadnej pozycji suwaka: dwa żółte tła zlały się w jedną plamę. Cyfry z ogonkiem (3, 4, 7, 9 w kroju
   nautycznym) potrzebują odstępu od wiersza pod spodem.
 - Obraz z kresek albo rastra nie zostawia oderwanych kawałków (czubek masztu nad żaglem), a element chowany za krawędź znika cały, bez jasnego paska.
