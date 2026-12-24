@@ -72,6 +72,10 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
 - `<dialog>`: `autofocus` ustawiaj dopiero tuż przed `showModal()`. Pokaz w pętli otwiera okno cicho (sam atrybut `open`), bo inaczej ramka raportu
   zgłasza błąd fokusu, a pętla zabiera fokus czytelnikowi.
 - Zmienna CSS w `:root` liczona z innej zmiennej (`--s: var(--skala, 1)`) bierze wartość z `:root`, nie z elementu. Błąd wychodzi dopiero w małym oknie.
+- Widoczność i kolor (albo inny ruch) tego samego elementu dawaj w jednym `element.animate()`: dwie animacje z tym samym opóźnieniem ruszają czasem
+  w różnych klatkach i element mignie w kolorze końcowym.
+- `visibility` się dziedziczy, więc przy obcej regule `*{transition:all .3s}` schowana treść znika z opóźnieniem: razem z nią ustaw `opacity:0` i `transition:none`.
+- `will-change: transform` na napisie skalowanym od zera rozmazuje litery, bez niego są ostre w każdej skali.
 - Skala z najazdu, `font-size` i szerokość liter: na czas pomiaru `transition:none` także na odziedziczonym tekście w środku.
 - Wygląd własnego przycisku dawaj na znacznik w jego środku: reguła `button{…}` strony wygrywa z `:where()`.
 - `animation.onfinish` zależy od klatek. Gdy od niego zależy odsłonięcie strony (kurtyna, loader), dołóż `setTimeout` z zapasem.
@@ -170,6 +174,11 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
   niż ok. 40 px zlewa się w plamę, wtedy zwykły ciemny tekst. Znak zasłonięty do połowy (rok za kartami) ma być czytelny po widocznej części.
 - Krój ze zmienną szerokością: zwężone N i M w grubej odmianie robią się pełnym klockiem i czytają jak H („RANA” jako „RAHA”). Daj im większą
   najmniejszą szerokość i oceń napis w wielkości karty raportu, nie w pełnym oknie. Litery w osobnych polach tracą odstępy z kroju, więc zmierz prześwity.
+- Ekran dotykowy: podpowiedź mówi o palcu („przesuń palcem w bok”, „dotknij nazwy”), nie o kursorze, kółku ani spacji, a gest naprawdę uruchamia efekt
+  i po puszczeniu palca efekt wraca do spoczynku. Sprawdź to prawdziwym dotykiem (`Input.dispatchTouchEvent`), bo najazd na telefonie nie działa.
+- Karty i zdjęcia na 390 px nie stykają się w żadnej pozycji suwaka: dwa żółte tła zlały się w jedną plamę. Cyfry z ogonkiem (3, 4, 7, 9 w kroju
+  nautycznym) potrzebują odstępu od wiersza pod spodem.
+- Obraz z kresek albo rastra nie zostawia oderwanych kawałków (czubek masztu nad żaglem), a element chowany za krawędź znika cały, bez jasnego paska.
 - Bohater ma inny odcień niż tło (musztardowy kłębek na jasnożółtym ginie). Pary kolorów rozpisz przed budową.
 - Stałe podpisy u góry i przewijana treść nie spotykają się, także na telefonie z suwakiem na końcu. Naklejki przy haśle nie zasłaniają pierwszej
   ani ostatniej litery.
@@ -267,12 +276,13 @@ console.log(JSON.stringify({ errs }));
   elemencie nadrzędnym tworzy osobną warstwę i przedmiot ląduje pod tytułem.
 - Zrzut pokazuje pojedynczą chwilę. Płynności ruchu z niego nie ocenisz, więc zmierz czas klatki
   (`performance.now()` w pętli) i napisz wprost, czego nie widziałeś.
-- Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie z regułą `*{transition:all .3s}` wyłącznie według swojego bloku
+- Przejdź też próbę „obcego wdrożenia”: podłącz komponent na pustej stronie z regułami `*{transition:all .3s}` i `img,svg{max-width:100%;height:auto}` (druga chowa rysunek w pojemniku o szerokości 0) wyłącznie według swojego bloku
   „Użycie” (bez podglądania pokazu) i porównaj HTML przed startem i po `destroy()`. Jeśli to nie wystarcza, popraw blok albo komentarz.
 - Zestaw pokaz z oryginałem na jednej planszy:
   `node SKILL/scripts/porownaj.mjs <biblioteka> <strona> ROBOCZY --browser <UNIKALNA-NAZWA> --tylko <slug>`.
   Pokaz, który czeka na kliknięcie, przeciąganie albo kółko, dostaje kroki w `ROBOCZY/ruch-<partia>.json` (format na górze
   skryptu, opcja `--ruch`), tak żeby zrzuty pokazały ten sam moment animacji co klip. Oddaj ten plik prowadzącemu.
+  Krótki ruch w dłuższym klipie: krok `["klip", 0.5, 0.65, …]` wybiera chwile oryginału na planszę.
 - Obejrzyj swój pokaz także w pełnym oknie (`porownaj.mjs … --pelne`): na planszy nie widać wzoru, obwódek ani kroju.
   Pokaz z suwakiem przejdź przez `--osiem`.
 - Poprawiasz w pętli, aż uczciwie dasz co najmniej 8,5/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,

@@ -115,7 +115,7 @@ try {
   let y1 = (await poz()).y;
   // Lenis bywa zatrzymany po wczytaniu (klasa lenis-stopped): próbujemy go ruszyć, inaczej wszystkie klatki są takie same.
   if (y1 <= y0 && await page.evaluate(() => !!document.querySelector(".lenis-stopped"))) {
-    const start = await page.evaluate(() => { const l = window.lenis || Object.keys(window).map((k) => { try { return window[k]; } catch (e) { return null; } }).find((x) => x && typeof x === "object" && ["scrollTo", "raf", "stop", "start"].every((m) => typeof x[m] === "function")), o = l && typeof l.start === "function" ? l : l && l.current && typeof l.current.start === "function" ? l.current : null; if (o) o.start(); return !!o; });
+    const start = await page.evaluate(() => { const l = window.lenis || Object.keys(window).map((k) => { try { return window[k]; } catch (e) { return null; } }).find((x) => { try { return x && typeof x === "object" && ["scrollTo", "raf", "stop", "start"].every((m) => typeof x[m] === "function"); } catch (e) { return false; } }), o = l && typeof l.start === "function" ? l : l && l.current && typeof l.current.start === "function" ? l.current : null; if (o) o.start(); return !!o; });
     for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
     await sleep(700);
     y1 = (await poz()).y;
@@ -165,7 +165,7 @@ fs.rmSync(surowe);
 // ---------- pliki strony: czytelne nazwy, mapy źródeł, ślady bibliotek ----------
 const SLADY = [["GSAP", /gsap|GreenSock/], ["ScrollTrigger", /ScrollTrigger/], ["ScrollSmoother", /ScrollSmoother/], ["SplitText", /SplitText/], ["Lenis", /\blenis\b|lenis-/i], ["Locomotive Scroll", /locomotive-scroll|data-scroll-container/], ["three.js", /THREE\.|WebGLRenderer|isBufferGeometry/], ["OGL", /\bogl\b.*Renderer/], ["PixiJS", /PIXI|pixi\.js/], ["Theatre.js", /theatre/i], ["Framer Motion", /framer-motion|useMotionValue/], ["anime.js", /anime\.js|animejs/], ["Matter.js", /Matter\.(Engine|Body)|matter-js/], ["Rapier", /rapier/i], ["Lottie", /lottie|bodymovin/i], ["Rive", /@rive-app|rive\.wasm/], ["Barba", /barba/], ["Swup", /swup/i], ["Swiper", /swiper/i], ["Howler", /Howl\b|howler/], ["React", /react-dom|__reactFiber/], ["Vue", /__vue__|createApp\(/], ["Svelte", /svelte/], ["WebGPU", /navigator\.gpu|createShaderModule/], ["View Transitions", /startViewTransition/]];
 const slady = {};
-const uzyte = new Set();
+const uzyte = new Set(), bezMapy = [];
 for (const p of D.pliki) {
   if (!p.tmp) continue;
   const zrodlo = path.join(TMP, p.tmp), t = fs.readFileSync(zrodlo, "utf8");
@@ -180,9 +180,21 @@ for (const p of D.pliki) {
   p.plik = kat + "/" + nazwa;
   const mapa = t.slice(-400).match(/sourceMappingURL=(\S+)/);
   if (mapa) { try { p.mapaZrodel = mapa[1].startsWith("data:") ? "w pliku" : new URL(mapa[1].replace(/\*\/$/, ""), p.url).href; } catch { /* zły adres */ } }
+  else if (p.typ === "script" && /^https?:/.test(p.url)) bezMapy.push(p);
   if (p.typ === "script") for (const [n, re] of SLADY) if (re.test(t)) (slady[n] = slady[n] || []).push(nazwa);
 }
 D.slady = slady;
+// Mapa źródeł bywa wgrana obok skryptu bez wpisu sourceMappingURL. Sprawdzamy najwyżej 8 największych plików z domeny strony.
+const domena = (u) => new URL(u).hostname.split(".").slice(-2).join(".");
+await Promise.all(bezMapy.filter((p) => domena(p.url) === domena(adres)).sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 8).map(async (p) => {
+  try {
+    const plikMapy = p.url.split(/[?#]/)[0] + ".map", r = await fetch(plikMapy, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok || !r.body) return;
+    const czytnik = r.body.getReader(), { value } = await czytnik.read(); // sam początek: mapy mają po kilka MB
+    czytnik.cancel().catch(() => {});
+    if (/^\s*\{[\s\S]*"(version|sources|mappings)"/.test(new TextDecoder().decode(value || new Uint8Array()).slice(0, 3000))) p.mapaZrodel = plikMapy + " (bez wpisu w skrypcie, bywa starsza od niego)";
+  } catch { /* nie ma mapy */ }
+}));
 
 // ---------- dokument, style w <style> i progi szerokości ----------
 const dokPlik = path.join(TMP, przedrostek + "dok.json");
@@ -239,7 +251,7 @@ const m = [`# Rozpoznanie: ${D.adres}`, "", `Status ${D.status}, tytuł „${s.t
   `- **Rytm strony:** ${D.rytm || "?"} klatek na sekundę.`,
   `- **Biblioteki widoczne na stronie:** ${bib.map(([k, v]) => k + (v === true ? "" : " " + v)).join(", ") || "żadna"}.`,
   `- **Ślady w skryptach** (nazwa w kodzie nie dowodzi użycia): ${Object.entries(slady).map(([k, v]) => `${k} (${v.slice(0, 2).join(", ")}${v.length > 2 ? ` i ${v.length - 2} innych` : ""})`).join(", ") || "brak"}.`,
-  `- **Mapy źródeł:** ${D.pliki.filter((p) => p.mapaZrodel).slice(0, 6).map((p) => `${p.plik} → ${p.mapaZrodel}`).join(", ") || "brak wskazań"}.`, "",
+  `- **Mapy źródeł:** ${D.pliki.filter((p) => p.mapaZrodel).sort((a, b) => (b.kb || 0) - (a.kb || 0)).slice(0, 6).map((p) => `${p.plik} → ${p.mapaZrodel}`).join(", ") || "brak wskazań"}.`, "",
   "## Płótna, WebGL i WebGPU", ""];
 if (cap) {
   m.push(`${cap.plotna.length} płócien (w zwykłym DOM widać ${s.dom ? s.dom.canvas : "?"}), ${cap.programs.length} programów, ${cap.shaders.length} shaderów, workerów: ${cap.workery.length}, shadow DOM: ${cap.shadow}.`);

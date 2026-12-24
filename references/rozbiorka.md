@@ -71,6 +71,10 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   przed skokiem poczekaj na `document.readyState === "complete"`.
 - Mały element nagłówka nagraj w oknie 2880 × 1800 i wytnij kadr. Widżet z ukrytymi stanami: podmień linijkę skryptu w locie (CDP `Fetch`), zamiast wysyłać
   zapytania do cudzego asystenta. Średnicę obracanego koła bierz z `offsetWidth` razy skala, bo `getBoundingClientRect` zawyża ją do 41%.
+- GSAP: `power1` to kwadrat, `power2` sześcian. `elastic.out(a, p)` z `a` poniżej 1 dzieli okres przez `a`.
+- Mapa źródeł bywa starsza od żywego skryptu: wartości z niej porównaj z plikiem, który strona naprawdę ładuje.
+- Pierwsze nagranie może być płynne, a sceny puste: strona daje filmom kilka sekund na wczytanie (`setTimeout(…, 5000)`). Objaw to setki błędów GL w konsoli.
+  Pomaga wydłużenie tego czasu w `evaluateOnNewDocument`. Ukryte slajdy z `loading="lazy"` ustaw na `eager` przed nagraniem.
 - GSAP po cichu ignoruje krzywą podaną jako tekst `cubic-bezier(…)` i używa `power1.out`: wierz klatkom, nie zapisowi. Przy symulacji na teksturach zapisz rozmiar
   KAŻDEGO bufora i filtr, bo od nich zależy grubość fałd. Wypis powyżej 50 000 znaków leży w całości w `~/.dev-browser/v1/tmp/out-….txt`.
 - Lenis mnoży kółko (u nas 1,6 raza), a dociąganie do kart przesuwa stronę po zatrzymaniu: przed długim filmem zmierz, ile pikseli daje jeden krok.
@@ -126,7 +130,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Ruch odpalany własnym zdarzeniem (atrybuty `data-*-on`, `dispatchEvent` w kodzie) wywołasz przez `document.dispatchEvent(new Event("…"))`,
    bez wysyłania formularza.
    Napis „sound on” w nagłówku to przełącznik, nie bramka: pierwsze kliknięcie tylko włącza dźwięk, więc kliknij raz w puste miejsce przed nagraniem.
-   Plik Lottie (`.json` w zasobach albo wskazany w kodzie) ma warstwy i klucze dokładniejsze niż klatki. Animowany GIF rozłóż na klatki (`tile`).
+   Plik Lottie (`.json` w zasobach albo wskazany w kodzie) ma warstwy i klucze dokładniejsze niż klatki. Pole `sr` warstwy to tempo (przy 0,75 mnożysz czasy kluczy),
+   a obrót warstwy nadrzędnej (`ks.r`) dokłada się do dziecka. Animowany GIF rozłóż na klatki (`tile`).
    Plik `*.theatre-project-state*.json` w zasobach (Theatre.js) zawiera wszystkie klucze kamery i krzywe, dokładniej niż nagranie.
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między

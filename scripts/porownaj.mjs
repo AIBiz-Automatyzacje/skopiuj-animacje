@@ -22,6 +22,7 @@
 //   ["jedz", x0, y0, x1, y1, ms] prowadzi mysz przez zadany czas (efekty zależne od prędkości kursora).
 //   ["wdol", x, y] wciska i trzyma przycisk myszy, ["wgore"] go puszcza (pokazy na przytrzymanie).
 //   ["klikna", "selektor"] klika środek elementu, ["na", "selektor"] najeżdża na niego: pewniejsze niż procenty, gdy pokaz ma stałe rozmiary w px.
+//   ["klip", 0.5, 0.65, 0.8, …] chwile klipu w sekundach na górną część planszy: bez tego idą co 1/6 długości i przy krótkim ruchu wszystkie stoją.
 //   ["ciagnij", …] sam robi jeden zrzut w trakcie. Pokaz z wygładzaniem po ["suwak", …] potrzebuje jeszcze ["czekaj", 1500].
 // --ruch przyjmuje kilka plików po przecinku (partia A i B).
 import fs from "node:fs";
@@ -66,7 +67,8 @@ for (const z of ${JSON.stringify(zadania)}) {
     if (z.ruch) {
       if (z.ruch[0] && z.ruch[0][0] !== "o") await sleep(400);
       for (const [co, ...a] of z.ruch) {
-        if (co === "zrzut") await zrzut();
+        if (co === "klip") continue; // chwile klipu, czyta je plansza
+        else if (co === "zrzut") await zrzut();
         else if (co === "czekaj") await sleep(Math.min(5000, a[0]));
         else if (co === "o") await sleep(Math.max(0, Math.min(20000, a[0]) - (Date.now() - start)));
         else if (co === "suwak") {
@@ -124,7 +126,8 @@ const plansza = async (a) => {
   const n = dane[a.komponent].zrzutow;
   if (!n || !sek) { dane[a.komponent].bledy.push("brak planszy: " + (n ? "klip jest pusty" : "pokaz nie dał zrzutu")); return; }
   // klatki w połowie każdej z sześciu części klipu, a nie od pierwszej (bywa pusta)
-  const wej = Array.from({ length: 6 }, (_, i) => ["-ss", String(((i + 0.5) / 6) * sek), "-i", klip]).flat();
+  const chwile = ((ruch[a.komponent] || []).find((k) => k[0] === "klip") || []).slice(1).map(Number).filter((s) => s >= 0);
+  const wej = Array.from({ length: 6 }, (_, i) => ["-ss", String(chwile.length ? Math.min(chwile[Math.min(i, chwile.length - 1)], Math.max(0, sek - 0.1)) : ((i + 0.5) / 6) * sek), "-i", klip]).flat();
   const nasze = Array.from({ length: 6 }, (_, i) => ["-i", plik(a, Math.min(i, n - 1))]).flat();
   const f = Array.from({ length: 12 }, (_, i) => `[${i}:v]${KAFEL}[k${i}]`).join(";");
   const rzad = (od, w) => Array.from({ length: 3 }, (_, i) => `[k${od + i}]`).join("") + `hstack=3${od === 6 ? ",pad=iw:ih+8:0:8:color=0xE8590C" : ""}[${w}]`; // pomarańczowa linia dzieli oryginał od pokazu

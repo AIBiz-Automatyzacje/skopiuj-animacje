@@ -147,7 +147,9 @@ osobny tytuł dla każdego pokazu i lista haseł, liczb oraz układów oryginał
 najlepiej wyrenderować raz (np. Blenderem, jeśli jest) i wbudować w pokazy jako data URI, do ok. 700 KB na pokaz. Bez tego dwóch
 autorów maluje to samo niebo i wychodzi różnie. Gotowy znak, bohatera i każdy obraz
 z napisem obejrzyj na całym ekranie przed startem autorów: ich wada wraca później w kilkunastu pokazach. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
-i tuszu”.
+i tuszu”: przed startem autorów zrób wspólny zestaw rysunków, jeden plik SVG na rysunek.
+Obrazy, które przejdą przez efekt (kreski, raster, próg), oceniaj po efekcie, nie na renderze: osobne przedmioty mają różną jasność
+i stoją obok siebie, a do odwróconego kontrastu robisz osobny, ciemny wariant.
 
 Poniższy zakaz wpisz dosłownie w pierwszych linijkach zlecenia. Zapisany tylko w osobnym pliku z granicami nie zadziałał. Pytanie o zgodę nie zawsze wygasa samo,
 a zawieszony subagent nie czyta wiadomości: zatrzymaj go i wznów z opisem, od którego pliku wraca i że ma zrobić to samo krótkimi poleceniami.
@@ -155,7 +157,9 @@ a zawieszony subagent nie czyta wiadomości: zatrzymaj go i wznów z opisem, od 
 W instrukcji dla każdego subagenta zapisz: niczego nie kasuj w trakcie pracy. Polecenie z `rm`, zwłaszcza razem z długim
 blokiem `<<`, wywołuje pytanie o zgodę i zatrzymuje całą sesję w tle. Pliki robocze nadpisujesz (`ffmpeg -y`), a skrypty
 zapisujesz narzędziem do zapisu plików i uruchamiasz osobnym krótkim poleceniem. Bez zmiennych i skrótów powłoki w poleceniach
-(`$SK`, `${(f)L}`), z pełnymi ścieżkami: to samo pytanie wywołuje polecenie, którego zabezpieczenie nie umie odczytać.
+(`$SK`, `${(f)L}`), bez pętli i bez `cd` na początku (`cd folder; grep …`), z pełnymi ścieżkami: to samo pytanie wywołuje polecenie,
+którego zabezpieczenie nie umie odczytać. Wiadomość do pracującego subagenta dochodzi dopiero po jego turze, więc wszystkie zakazy są w pierwszym zleceniu.
+Zakaz obowiązuje też Ciebie: pytanie w głównej sesji zatrzymuje całą robotę.
 
 Etap 4 zostaje w głównej rozmowie: to Ty oglądasz plansze i odsyłasz komponenty do poprawki (temu samemu
 subagentowi, bo zna już oryginał).
