@@ -149,6 +149,9 @@ autorów maluje to samo niebo i wychodzi różnie. Gotowy znak, bohatera i każd
 z napisem obejrzyj na całym ekranie przed startem autorów: ich wada wraca później w kilkunastu pokazach. Strona rysunkowa albo malarska ma pokazy w swoim charakterze, nie w „papierze
 i tuszu”.
 
+Poniższy zakaz wpisz dosłownie w pierwszych linijkach zlecenia. Zapisany tylko w osobnym pliku z granicami nie zadziałał. Pytanie o zgodę nie zawsze wygasa samo,
+a zawieszony subagent nie czyta wiadomości: zatrzymaj go i wznów z opisem, od którego pliku wraca i że ma zrobić to samo krótkimi poleceniami.
+
 W instrukcji dla każdego subagenta zapisz: niczego nie kasuj w trakcie pracy. Polecenie z `rm`, zwłaszcza razem z długim
 blokiem `<<`, wywołuje pytanie o zgodę i zatrzymuje całą sesję w tle. Pliki robocze nadpisujesz (`ffmpeg -y`), a skrypty
 zapisujesz narzędziem do zapisu plików i uruchamiasz osobnym krótkim poleceniem. Bez zmiennych i skrótów powłoki w poleceniach

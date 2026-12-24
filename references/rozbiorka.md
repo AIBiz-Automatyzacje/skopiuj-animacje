@@ -66,6 +66,13 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
   `globalTimeline.timeScale(0.1)`. Gdy GSAP nie wisi w `window`, `import()` adresu modułu z `performance.getEntriesByType("resource")`
   zwraca tę samą instancję, także ScrollTrigger z `getAll()`.
 - Przed pomiarem na stronie `page.bringToFront()`: karta w tle nie liczy scen z przewijania. Po zmianie rozmiaru okna odśwież stronę.
+- Lenis 0.2 przesuwa stronę o tyle samo przy każdym zdarzeniu kółka, bez względu na `deltaY`: tempo ustawiasz liczbą kroków i odstępem. Obiekt Lenisa bywa pod
+  własną nazwą (`window.SScroll`), wtedy najwygodniejsze jest `SScroll.scrollTo(y, { immediate: true })`. Strona z ciężkim filmem wraca na górę po późnym `load`:
+  przed skokiem poczekaj na `document.readyState === "complete"`.
+- Mały element nagłówka nagraj w oknie 2880 × 1800 i wytnij kadr. Widżet z ukrytymi stanami: podmień linijkę skryptu w locie (CDP `Fetch`), zamiast wysyłać
+  zapytania do cudzego asystenta. Średnicę obracanego koła bierz z `offsetWidth` razy skala, bo `getBoundingClientRect` zawyża ją do 41%.
+- GSAP po cichu ignoruje krzywą podaną jako tekst `cubic-bezier(…)` i używa `power1.out`: wierz klatkom, nie zapisowi. Przy symulacji na teksturach zapisz rozmiar
+  KAŻDEGO bufora i filtr, bo od nich zależy grubość fałd. Wypis powyżej 50 000 znaków leży w całości w `~/.dev-browser/v1/tmp/out-….txt`.
 - Lenis mnoży kółko (u nas 1,6 raza), a dociąganie do kart przesuwa stronę po zatrzymaniu: przed długim filmem zmierz, ile pikseli daje jeden krok.
 - Film ma zawsze rozmiar okna, `deviceScaleFactor: 2` go nie wyostrzy, a zrzut w trakcie nagrania psuje kilka klatek. Mały element
   nagrywasz ze stylem `zoom` wstrzykniętym na czas filmu.

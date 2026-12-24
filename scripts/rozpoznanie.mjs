@@ -98,6 +98,7 @@ try {
       dom: { canvas: document.querySelectorAll("canvas").length, video: [...document.querySelectorAll("video")].slice(0, 12).map((v) => ({ src: (v.currentSrc || v.src).slice(0, 160), ...el(v) })), svg: document.querySelectorAll("svg").length, iframe: document.querySelectorAll("iframe").length },
       klikalne: [...document.querySelectorAll("a,button,[role=button],input,summary")].filter(widac).slice(0, 60).map(el),
       podstrony: [...new Set([...document.querySelectorAll("a[href]")].map((a) => a.href.split("#")[0]))].filter((h) => h.startsWith(location.origin) && h !== location.href.split("#")[0]).slice(0, 30),
+      poddomeny: (() => { const d = location.hostname.split(".").slice(-2).join("."); return [...new Set([...document.querySelectorAll("a[href]")].map((a) => a.href.split("#")[0]))].filter((h) => { try { const u = new URL(h); return /^http/.test(u.protocol) && u.origin !== location.origin && (u.hostname === d || u.hostname.endsWith("." + d)); } catch (e) { return false; } }).slice(0, 10); })(),
       sekcje: [...document.querySelectorAll("section,main > *,[data-section],footer")].filter((e) => e.getBoundingClientRect().height > 200).slice(0, 40).map(el),
       przypiete: [...document.querySelectorAll("body *")].filter((e) => /sticky|fixed/.test(getComputedStyle(e).position) && widac(e)).slice(0, 25).map((e) => ({ pozycja: getComputedStyle(e).position, ...el(e) })),
     };
@@ -106,13 +107,15 @@ try {
   await saveFile(${JSON.stringify(przedrostek + "dok.json")}, JSON.stringify(dok));
   // przewijanie: prawdziwe (dokument) albo udawane (strona liczy zdarzenia kółka)
   await page.mouse.move(720, 450);
+  // długie wejście trzyma Lenisa w miejscu (OFF+BRAND ok. 9 s): poczekaj, zanim uznasz przewijanie za zablokowane
+  for (let i = 0; i < 30 && await page.evaluate(() => !!document.querySelector(".lenis-stopped")); i++) await sleep(500);
   const y0 = (await poz()).y;
   for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
   await sleep(700);
   let y1 = (await poz()).y;
   // Lenis bywa zatrzymany po wczytaniu (klasa lenis-stopped): próbujemy go ruszyć, inaczej wszystkie klatki są takie same.
   if (y1 <= y0 && await page.evaluate(() => !!document.querySelector(".lenis-stopped"))) {
-    const start = await page.evaluate(() => { const l = window.lenis, o = l && typeof l.start === "function" ? l : l && l.current && typeof l.current.start === "function" ? l.current : null; if (o) o.start(); return !!o; });
+    const start = await page.evaluate(() => { const l = window.lenis || Object.keys(window).map((k) => { try { return window[k]; } catch (e) { return null; } }).find((x) => x && typeof x === "object" && ["scrollTo", "raf", "stop", "start"].every((m) => typeof x[m] === "function")), o = l && typeof l.start === "function" ? l : l && l.current && typeof l.current.start === "function" ? l.current : null; if (o) o.start(); return !!o; });
     for (let i = 0; i < 6; i++) { await page.mouse.wheel({ deltaY: 100 }); await sleep(60); }
     await sleep(700);
     y1 = (await poz()).y;
@@ -252,7 +255,7 @@ m.push("", "## Sekcje", "", ...(s.sekcje || []).map((e) => `- ${e.tag} .${e.klas
 m.push("", "## Przypięte elementy", "", ...(s.przypiete || []).map((e) => `- ${e.pozycja} ${e.tag} .${e.klasa.split(" ").slice(0, 3).join(".")} ${e.w}×${e.h}`));
 const baza = new URL(adres).pathname.replace(/\/+$/, ""); // podstrony tej samej kampanii miewają osobne, efektowne animacje
 const ta = (u) => { try { return baza !== "" && new URL(u).pathname.startsWith(baza + "/") && new URL(u).pathname.length > baza.length + 1; } catch { return false; } };
-m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u + (ta(u) ? " (ten sam początek adresu: obejrzyj też)" : "")));
+m.push("", "## Podstrony", "", ...(s.podstrony || []).map((u) => "- " + u + (ta(u) ? " (ten sam początek adresu: obejrzyj też)" : "")), ...(s.poddomeny || []).map((u) => "- " + u + " (inna poddomena, bywa osobną aplikacją z własnymi animacjami)"));
 // Podstrony bez odnośnika na stronie: m0r1m1ch1.com trzymał osiem najlepszych animacji pod adresami znanymi tylko z mapy strony.
 const mapa = async () => {
   if (!/^https?:/.test(adres)) return [];

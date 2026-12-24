@@ -11,7 +11,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { argumenty, ffmpeg, koniec, TU, ukosnik, uruchom, wPrzegladarce, wynik } from "./wspolne.mjs";
 
-const o = argumenty(process.argv.slice(2));
+const o = argumenty(process.argv.slice(2), [], ["browser", "tylko", "timeout"]);
 const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node proba.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2]");
 const KOMP = path.resolve(biblioteka, strona, "komponenty"), OUT = path.join(path.resolve(roboczy), "proba");
@@ -68,7 +68,7 @@ const wyniki = await Promise.all([0, 1].map(async (i) => {
 const W = Object.assign({}, ...wyniki);
 for (const [nazwa, w, h] of PROBY) {
   const sa = slugi.filter((s) => fs.existsSync(plik(s, nazwa)));
-  if (!sa.length) continue;
+  if (!sa.length) { fs.rmSync(path.join(OUT, nazwa + ".jpg"), { force: true }); continue; } // stary arkusz udawałby wynik tej próby
   const kw = sa.length <= 2 ? 600 : sa.length <= 4 ? 450 : 300, kh = Math.round((kw * h) / w / 2) * 2, kol = sa.length === 7 || sa.length === 8 ? 4 : Math.min(6, sa.length);
   await ffmpeg([...sa.flatMap((s) => ["-i", plik(s, nazwa)]), "-filter_complex", `concat=n=${sa.length}:v=1:a=0,scale=${kw}:${kh},tile=${kol}x${Math.ceil(sa.length / kol)}:padding=4:color=white`, "-frames:v", "1", "-q:v", "3", path.join(OUT, nazwa + ".jpg")]);
   for (const s of sa) fs.rmSync(plik(s, nazwa), { force: true });

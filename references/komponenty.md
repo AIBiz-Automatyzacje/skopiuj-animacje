@@ -74,6 +74,15 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
 - Zmienna CSS w `:root` liczona z innej zmiennej (`--s: var(--skala, 1)`) bierze wartość z `:root`, nie z elementu. Błąd wychodzi dopiero w małym oknie.
 - Skala z najazdu, `font-size` i szerokość liter: na czas pomiaru `transition:none` także na odziedziczonym tekście w środku.
 - Wygląd własnego przycisku dawaj na znacznik w jego środku: reguła `button{…}` strony wygrywa z `:where()`.
+- `animation.onfinish` zależy od klatek. Gdy od niego zależy odsłonięcie strony (kurtyna, loader), dołóż `setTimeout` z zapasem.
+- Element przypięty (sticky) szukaj jako dziecka sekcji, nie jako `parentElement`: wdrażający dokłada opakowania i postęp kończy się w 84% drogi.
+- `vector-effect: non-scaling-stroke` liczy `stroke-dasharray` w pikselach ekranu, także przy `pathLength="1"`: obwód licz z szerokości elementu, a kreskę daj
+  o 3% dłuższą, żeby kontur się domknął.
+- Wypełnianie akapitu wierszami: jeden `clip-path: polygon()` ze schodkiem, bez cięcia tekstu. `Range.getClientRects()` oddaje prostokąty wyróżnień
+  przed ich tekstem, więc połącz je po wysokości i posortuj.
+- Dwie warstwy o tym samym układzie: pierwszej daj `display: flow-root`, bo margines pierwszego bloku przesuwa tylko jedną. `overflow: hidden` wyłącza
+  w środku `position: sticky`, `overflow: clip` nie.
+- Kształt obracany i powiększany do zakrycia okna: skalę licz z punktów krawędzi dla wszystkich kątów, promień ze środka zawyża ją prawie dwa razy.
 - Nazwy w kodzie po angielsku, komentarze po polsku, bez półpauz i myślników jako przerywników zdań.
 
 ### Style, które nie psują strony
@@ -121,6 +130,10 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
   i pozycjonować tą samą macierzą co scenę. Gdy tekstura jest konieczna, przyjmij też `ImageBitmap`, płótno albo data URI.
 - Kontekst bywa odbierany (uśpienie, dużo kart): na `webglcontextlost` wywołaj `preventDefault()`, a na `webglcontextrestored`
   zbuduj wszystko od nowa, łącznie z włączeniem rozszerzeń (`EXT_color_buffer_float`). Inaczej po powrocie obraz jest czarny.
+- Na czas utraty kontekstu ustaw `canvas.style.visibility = "hidden"`: Chrome rysuje w tym miejscu biały prostokąt, który zasłania układ zapasowy.
+- Karta w tle nie dostaje `requestAnimationFrame`, więc pierwszą klatkę rysuj od razu przy układaniu, a kroki budowy dziel przez `setTimeout`.
+- Przedmiot zza krawędzi: jedno robocze płótno WebGL poza stroną i zwykłe płótna 2D w treści (`drawImage`) jadą równo z przewijaniem.
+- Najpierw próba w barwach oryginału (plik tylko w ROBOCZY), potem własna paleta: oddziela błąd mechanizmu od różnicy koloru.
 - Scena CSS 3D: elementy z dodatnim `translateZ()` Chrome przycina przy brzegach, a z ujemnym nie łapią kursora. Cofnij całą scenę
   w głąb, a rodzicowi daj `pointer-events: none`.
 - Symulację licz stałym krokiem 1/60 s, bo liczona „na klatkę” działa na ekranie 120 Hz dwa razy mocniej. W shaderze `pow()` dostaje
@@ -182,6 +195,13 @@ liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy k
 - Przedmiot rozcięty na połówki dostaje własne zakończenia (zaokrąglone końce), bo proste cięcie wygląda w drodze jak ucięty obrazek.
 - Podpisy scen, które mieszają się plamami albo pasami, stoją w różnych miejscach kadru: „5:40” i „12:15” w tym samym rogu dawały fałszywe „5:45”.
 - Postać obok listy nie zasłania nazw w żadnej chwili pętli. Kadr na telefonie nie ucina napisu na obrazku w połowie: cały albo wcale.
+- Dół zdjęcia albo filmu sięga krawędzi okna albo gaśnie miękko w tło. Noga mikrofonu ucięta na płasko nad pustym pasem wyglądała na błąd, a na ciemnym
+  zdjęciu widać to dopiero w pełnym oknie.
+- Nagłówek, w którym zmienia się słowo, ma stałą wysokość przy każdej nazwie, także na 390 i 360 px: inaczej treść pod nim podskakuje.
+- Gdy klip oryginału jest zbliżeniem małego elementu (menu w rogu), pokaz ma tę samą wielkość elementu względem okna co klip, bo inaczej ruch ginie.
+- Kursor pokazowy, dopóki jest ukryty, nie wykrywa celu (sam najeżdżał przycisk), a przy pierwszym ruchu myszy wysyła `pointerout`. Pomiń też zaufane
+  `pointermove`, które przeglądarka wysyła po ułożeniu strony: użytkownik to dopiero przesunięcie ponad 4 px.
+- Wspólny element zastępczy (kula z gradientów) po zbudowaniu komponentu wymień na jego zdjęcie i złóż pokazy ponownie.
 - Linie etykiet i podpisy przy obracanym przedmiocie sprawdź na całej trasie: przy części kątów punkty zaczepienia wypadają na jednej prostej
   i linie zlewają się w jedną.
 - Wielkie napisy z ciasną interlinią: od drugiej linii w dół słowa bez kresek i kropek nad literami, ogonki tylko w ostatniej linii.

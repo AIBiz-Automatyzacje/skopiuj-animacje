@@ -16,13 +16,14 @@ export const ukosnik = (p) => p.replace(/\\/g, "/"); // ścieżki w skryptach pr
 export function koniec(msg, kod = 1) { console.error("Błąd: " + msg); process.exit(kod); }
 
 /** Argumenty: pozycyjne i --nazwa wartość. `flagi` to nazwy bez wartości. */
-export function argumenty(argv, flagi = []) {
+export function argumenty(argv, flagi = [], znane = null) { // znane: lista opcji z wartością; literówka w --tylko po cichu uruchamiała wszystkie pokazy
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) o._.push(a);
     else if (flagi.includes(a.slice(2))) o[a.slice(2)] = true;
     else {
+      if (znane && !znane.includes(a.slice(2))) koniec(`nieznana opcja ${a}, znane: ${[...znane, ...flagi].map((z) => "--" + z).join(", ")}`);
       if (argv[i + 1] === undefined) koniec(`po ${a} brakuje wartości`);
       o[a.slice(2)] = argv[++i];
     }

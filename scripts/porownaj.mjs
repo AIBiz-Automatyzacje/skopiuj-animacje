@@ -21,6 +21,7 @@
 //     "loader": [["o", 600], ["zrzut"], ["o", 2150], ["zrzut"]] }           czas w ms od załadowania pokazu
 //   ["jedz", x0, y0, x1, y1, ms] prowadzi mysz przez zadany czas (efekty zależne od prędkości kursora).
 //   ["wdol", x, y] wciska i trzyma przycisk myszy, ["wgore"] go puszcza (pokazy na przytrzymanie).
+//   ["klikna", "selektor"] klika środek elementu, ["na", "selektor"] najeżdża na niego: pewniejsze niż procenty, gdy pokaz ma stałe rozmiary w px.
 //   ["ciagnij", …] sam robi jeden zrzut w trakcie. Pokaz z wygładzaniem po ["suwak", …] potrzebuje jeszcze ["czekaj", 1500].
 // --ruch przyjmuje kilka plików po przecinku (partia A i B).
 import fs from "node:fs";
@@ -28,7 +29,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { argumenty, dlugosc, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
 
-const o = argumenty(process.argv.slice(2), ["pelne", "osiem", "zostaw"]);
+const o = argumenty(process.argv.slice(2), ["pelne", "osiem", "zostaw"], ["browser", "tylko", "ruch", "timeout"]);
 if (o.osiem) o.pelne = true; // osiem pozycji suwaka zawsze w pełnym oknie
 const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
@@ -84,6 +85,12 @@ for (const z of ${JSON.stringify(zadania)}) {
         else if (co === "mysz") await page.mouse.move(X(a[0]), Y(a[1]), { steps: 8 });
         else if (co === "jedz") { const t = Date.now(), ms = Math.max(50, a[4] || 400); await page.mouse.move(X(a[0]), Y(a[1])); for (let q = 0; q < 1; ) { q = Math.min(1, (Date.now() - t) / ms); await page.mouse.move(X(a[0] + (a[2] - a[0]) * q), Y(a[1] + (a[3] - a[1]) * q)); await sleep(8); } }
         else if (co === "klik") await page.mouse.click(X(a[0]), Y(a[1]));
+        else if (co === "klikna" || co === "na") {
+          const s = await page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, a[0]);
+          if (!s) errs.push("ruch.json: nie ma elementu " + a[0]);
+          else if (co === "klikna") await page.mouse.click(s[0], s[1]);
+          else await page.mouse.move(s[0], s[1], { steps: 8 });
+        }
         else if (co === "wdol") { await page.mouse.move(X(a[0]), Y(a[1]), { steps: 4 }); await page.mouse.down(); }
         else if (co === "wgore") await page.mouse.up();
         else if (co === "kolko") await page.mouse.wheel({ deltaY: a[0] });
