@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Oryginał i nasz pokaz na jednej planszy: na górze 6 klatek klipu, na dole 6 zrzutów pokazu.
 //
-//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--pelne] [--osiem] [--zostaw] [--timeout 300]
+//   node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json] [--pelne] [--osiem] [--telefon] [--zostaw] [--timeout 300]
 //
 // Wynik: <folder-roboczy>/porownanie/NN-slug.jpg (jedna plansza na komponent) i lista błędów konsoli.
 // --pelne: zamiast plansz zrzuty samego pokazu w oknie 1440×900, dwa w wierszu, w <folder-roboczy>/pelne/slug.jpg.
@@ -9,6 +9,7 @@
 // --osiem: jak --pelne, ale każdy pokaz z suwakiem dostaje osiem równych pozycji (0; 0,14; 0,28; 0,42; 0,56; 0,7; 0,85; 1), bez ruch.json.
 //          Dopiero na tej siatce widać martwy początek, pusty koniec i przedmiot, który chowa się w połowie drogi.
 //          Pokaz bez suwaka bierze wtedy kroki z ruch.json, więc jedno polecenie obsłuży mieszaną partię.
+// --telefon: razem z --osiem, okno 390×844 z dotykiem, osiem zrzutów w jednym rzędzie, w <folder-roboczy>/telefon/slug.jpg.
 // --zostaw: nie kasuje pojedynczych zrzutów (_slug-N.jpg), brzeg efektu ocenisz na nich w powiększeniu.
 // Dwa uruchomienia naraz: każde z własnym folderem roboczym, inaczej nadpisują sobie plansze (tak samo proba.mjs).
 // Plansze ogląda ten, kto prowadzi rozbiórkę, nie ten, kto budował komponent.
@@ -30,11 +31,12 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { argumenty, dlugosc, ffmpeg, koniec, ukosnik, wPrzegladarce, wynik } from "./wspolne.mjs";
 
-const o = argumenty(process.argv.slice(2), ["pelne", "osiem", "zostaw"], ["browser", "tylko", "ruch", "timeout"]);
+const o = argumenty(process.argv.slice(2), ["pelne", "osiem", "telefon", "zostaw"], ["browser", "tylko", "ruch", "timeout"]);
+if (o.telefon) o.osiem = true;
 if (o.osiem) o.pelne = true; // osiem pozycji suwaka zawsze w pełnym oknie
 const [biblioteka, strona, roboczy] = o._;
 if (!biblioteka || !strona || !roboczy || !o.browser) koniec("użycie: node porownaj.mjs <biblioteka> <strona> <folder-roboczy> --browser NAZWA [--tylko slug1,slug2] [--ruch ruch.json]");
-const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), o.pelne ? "pelne" : "porownanie"), [W0, H0] = o.pelne ? [1440, 900] : [1100, 690];
+const ROOT = path.resolve(biblioteka, strona), OUT = path.join(path.resolve(roboczy), o.telefon ? "telefon" : o.pelne ? "pelne" : "porownanie"), [W0, H0] = o.telefon ? [390, 844] : o.pelne ? [1440, 900] : [1100, 690];
 const anim = JSON.parse(fs.readFileSync(path.join(ROOT, "animacje.json"), "utf8"));
 const ruch = Object.assign({}, ...(o.ruch ? o.ruch.split(",").map((p) => JSON.parse(fs.readFileSync(p.trim(), "utf8"))) : []));
 const tylko = o.tylko && o.tylko.split(",").map((s) => s.trim()).filter(Boolean);
@@ -52,7 +54,7 @@ const zadania = robie.map((a) => ({ slug: a.komponent, url: pathToFileURL(path.j
 const kod = `
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = await browser.newPage();
-await page.setViewport({ width: ${W0}, height: ${H0}, deviceScaleFactor: 1 });
+await page.setViewport({ width: ${W0}, height: ${H0}, deviceScaleFactor: 1, isMobile: ${!!o.telefon}, hasTouch: ${!!o.telefon} });
 const W = {}; let errs = [];
 page.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
 page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
@@ -119,7 +121,7 @@ const pelna = async (a) => {
   const n = dane[a.komponent].zrzutow;
   if (!n) { dane[a.komponent].bledy.push("pokaz nie dał zrzutu"); return; }
   const wej = Array.from({ length: n }, (_, i) => ["-i", plik(a, i)]).flat();
-  await ffmpeg([...wej, "-filter_complex", `concat=n=${n}:v=1:a=0,scale=960:-2,tile=2x${Math.ceil(n / 2)}`, "-frames:v", "1", "-q:v", "3", path.join(OUT, a.komponent + ".jpg")]);
+  await ffmpeg([...wej, "-filter_complex", `concat=n=${n}:v=1:a=0,${o.telefon ? `scale=240:-2,tile=${n}x1:padding=4` : `scale=960:-2,tile=2x${Math.ceil(n / 2)}`}`, "-frames:v", "1", "-q:v", "3", path.join(OUT, a.komponent + ".jpg")]);
 };
 const plansza = async (a) => {
   const klip = path.join(ROOT, "klipy", a.klip + ".mp4"), sek = await dlugosc(klip), wy = path.join(OUT, `${String(a.nr).padStart(2, "0")}-${a.komponent}.jpg`);

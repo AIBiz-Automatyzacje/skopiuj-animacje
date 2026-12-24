@@ -134,7 +134,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Plik Lottie (`.json` w zasobach albo wskazany w kodzie) ma warstwy i klucze dokładniejsze niż klatki. Pole `sr` warstwy to tempo (przy 0,75 mnożysz czasy kluczy),
    a obrót warstwy nadrzędnej (`ks.r`) dokłada się do dziecka. Animowany GIF rozłóż na klatki (`tile`).
    Plik `*.theatre-project-state*.json` w zasobach (Theatre.js) zawiera wszystkie klucze kamery i krzywe, dokładniej niż nagranie.
-2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
+2. **Nagrania.** Wejście strony nagraj przy pierwszym załadowaniu, bo odświeżenie bywa odrzucane (follow.art). Przy efekcie zależnym od
+   kursora zapisz dwie klatki, z kursorem po lewej i po prawej: kierunek przepisany z samego wzoru wyszedł nam odwrotny. Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
    podstronami przez kliknięcie w nawigację, 2 do 4 podstron, prawy przycisk myszy na logo (bywa tam własne menu).
    Zachowujesz się jak gość: nie logujesz się, nie wysyłasz formularzy, nie podajesz żadnych danych,

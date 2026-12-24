@@ -63,6 +63,8 @@ limitu, lepiej oddać ją dopracowaną i mniej drobnych efektów niż odwrotnie.
   inaczej element rusza dopiero, gdy mysz stanie. W czasie klatki trzymaj `raf = -1`, bo `wake()` w jej środku podwaja pętlę.
 - `animation.finished` po `cancel()` nigdy się nie spełnia: czekaj tylko na żywe animacje i sprawdź przerwane otwarcie (klik, po 0,5 s Escape).
 - Tekst dzielony przez `TreeWalker`: najpierw zbierz węzły do tablicy, inaczej spacer wchodzi w świeżo dodane litery i pętla się nie kończy.
+- Taśma, która dobiera liczbę kopii do szerokości pojemnika, w gridzie albo flexie sama go rozpycha i dokłada kopie bez końca:
+  pasowi daj `width: 0; min-width: 100%`. `cloneNode` oddaje puste `<canvas>`, kopie przerysuj przez `drawImage`.
 - `setProgress()` wywołane, zanim układ zostanie policzony, nie może zginąć: zapamiętaj postęp i nałóż go w każdym przeliczeniu.
 - Maska CSS ucina kontur, `text-shadow` i ogonki liter wystające poza pole elementu: dołóż niewidoczny cień `0 0 0 80px transparent`
   i obejrzyj wycinek w skali 1:1. Maska z pliku nie działa ze strony otwartej z dysku, z data URI działa.
@@ -284,7 +286,9 @@ console.log(JSON.stringify({ errs }));
   skryptu, opcja `--ruch`), tak żeby zrzuty pokazały ten sam moment animacji co klip. Oddaj ten plik prowadzącemu.
   Krótki ruch w dłuższym klipie: krok `["klip", 0.5, 0.65, …]` wybiera chwile oryginału na planszę.
 - Obejrzyj swój pokaz także w pełnym oknie (`porownaj.mjs … --pelne`): na planszy nie widać wzoru, obwódek ani kroju.
-  Pokaz z suwakiem przejdź przez `--osiem`.
+  Pokaz z suwakiem przejdź przez `--osiem`, a potem przez `--osiem --telefon`: znak ucięty do kilku elementów i podpis pod kartą widać dopiero tam.
+- Pokaz, który sam coś wybiera (zdjęcie, kafel), oddaje wybór widzowi: pierwsze stuknięcie w podświetlony element zostawia go podświetlonym,
+  dopiero następne gasi. Dotknięcie elementu z `tabindex` daje też fokus, pomiń go przez 600 ms od `pointerdown`.
 - Poprawiasz w pętli, aż uczciwie dasz co najmniej 8,5/10 za wygląd i zgodność mechanizmu. Jeśli się nie da,
   napisz, co blokuje, zamiast zawyżać ocenę. Te same plansze ogląda potem prowadzący i wystawia własną ocenę.
 - Na koniec `node SKILL/scripts/przegladarka.mjs stop <UNIKALNA-NAZWA>`.
