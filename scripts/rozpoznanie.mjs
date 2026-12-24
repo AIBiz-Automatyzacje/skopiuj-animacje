@@ -76,6 +76,11 @@ const zrzut = async (opis) => {
 try {
   const resp = await page.goto(URL_STRONY, { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => { D.bledy.push(String(e).slice(0, 160)); return null; });
   D.status = resp ? resp.status() : null;
+  // Kontrola „jesteś człowiekiem” albo odmowa: ani jednego kroku dalej, następne wejścia zaostrzają blokadę (follow.art: dziewięć podstron pod rząd z 403).
+  await sleep(300);
+  if ([401, 403, 429].includes(D.status) || await page.evaluate(() => !!document.querySelector('script[src*="/cdn-cgi/challenge-platform/"][src*="chl"], iframe[src*="challenges.cloudflare.com"], #challenge-form')).catch(() => false)) {
+    D.blokada = "strona odmówiła wejścia (status " + D.status + ", tytuł „" + await page.title().catch(() => "") + "”)"; throw new Error(D.blokada);
+  }
   await sleep(700); await zrzut("wejście, 0,7 s");
   await sleep(1800); await zrzut("wejście, 2,5 s");
   await sleep(${Math.max(0, (Number(o.czekaj) || 6) - 2.5) * 1000}); await zrzut("po załadowaniu");
@@ -161,6 +166,7 @@ const surowe = path.join(TMP, przedrostek + "dane.json");
 if (!fs.existsSync(surowe)) koniec(`rozpoznanie przerwane (kod ${r.kod}). Zwiększ --timeout albo spróbuj z --okno`);
 const D = JSON.parse(fs.readFileSync(surowe, "utf8"));
 fs.rmSync(surowe);
+if (D.blokada) { console.error("STOP: " + D.blokada + ". Nie otwieraj kolejnych adresów tej strony, nie klikaj kontroli i zgłoś to użytkownikowi."); process.exit(4); }
 
 // ---------- pliki strony: czytelne nazwy, mapy źródeł, ślady bibliotek ----------
 const SLADY = [["GSAP", /gsap|GreenSock/], ["ScrollTrigger", /ScrollTrigger/], ["ScrollSmoother", /ScrollSmoother/], ["SplitText", /SplitText/], ["Lenis", /\blenis\b|lenis-/i], ["Locomotive Scroll", /locomotive-scroll|data-scroll-container/], ["three.js", /THREE\.|WebGLRenderer|isBufferGeometry/], ["OGL", /\bogl\b.*Renderer/], ["PixiJS", /PIXI|pixi\.js/], ["Theatre.js", /theatre/i], ["Framer Motion", /framer-motion|useMotionValue/], ["anime.js", /anime\.js|animejs/], ["Matter.js", /Matter\.(Engine|Body)|matter-js/], ["Rapier", /rapier/i], ["Lottie", /lottie|bodymovin/i], ["Rive", /@rive-app|rive\.wasm/], ["Barba", /barba/], ["Swup", /swup/i], ["Swiper", /swiper/i], ["Howler", /Howl\b|howler/], ["React", /react-dom|__reactFiber/], ["Vue", /__vue__|createApp\(/], ["Svelte", /svelte/], ["WebGPU", /navigator\.gpu|createShaderModule/], ["View Transitions", /startViewTransition/]];

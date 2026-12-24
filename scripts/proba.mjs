@@ -33,7 +33,8 @@ for (const z of ${JSON.stringify(lista.map((s) => ({ s, url: pathToFileURL(path.
     page.on("pageerror", (e) => W[z.s].push(nazwa + ": " + String(e).slice(0, 180)));
     page.on("console", (m) => { if (m.type() === "error") W[z.s].push(nazwa + ": " + m.text().slice(0, 180)); });
     try {
-      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      const tel = nazwa.startsWith("telefon"); // bez dotyku pokaz z @media (hover:none) pokazywał podpowiedź dla myszy
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: tel, hasTouch: tel });
       if (tryb === "spokoj") await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
       if (tryb === "bezgl") await page.evaluateOnNewDocument(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
       await page.goto(z.url, { waitUntil: "load", timeout: 20000 });

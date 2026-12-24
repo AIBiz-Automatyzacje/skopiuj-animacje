@@ -122,7 +122,8 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Bez progów w stylach strona może mieć osobny kod na telefon, wybierany po nagłówku przeglądarki (obys.agency). Wejdź wtedy z nagłówkiem
    telefonu (`page.setUserAgent`, `isMobile: true, hasTouch: true`) i porównaj adresy skryptów. Nagranie zacznij po `goto`, potem
    `page.reload()`: film zaczęty na pustej karcie ma zły kadr.
-   Adres podstrony, który wpisany wprost daje 404 albo 403, sprawdź jeszcze przez kliknięcie w menu (dontboardme.com). Podstron ukrytych przed
+   Podstrony otwieraj pojedynczo i sprawdzaj status po każdej. 403 albo kontrola „jesteś człowiekiem” (`rozpoznanie.mjs` staje wtedy
+   z kodem 4) kończy wejścia na tę stronę: zgłaszasz to i czekasz na decyzję. Adres podstrony, który wpisany wprost daje 404, sprawdź jeszcze przez kliknięcie w menu (dontboardme.com). Podstron ukrytych przed
    menu szukaj w skryptach, w obiekcie z trasami: na matvoyce.tv był tam /playground z trzema animacjami. Każda podstrona dostaje własny folder
    roboczy, bo rozpoznanie zapisuje zawsze do `<folder>/rozpoznanie/` i nadpisałoby stronę główną.
    Przejrzyj też adresy z mapy strony wypisane w rozpoznaniu i otwórz jeden nieistniejący adres: strona błędu miewa własną animację 3D albo całą grę
@@ -135,7 +136,7 @@ Poza ROOT i ROBOCZY niczego nie zmieniasz.
    Plik `*.theatre-project-state*.json` w zasobach (Theatre.js) zawiera wszystkie klucze kamery i krzywe, dokładniej niż nagranie.
 2. **Nagrania.** Pokryj: ładowanie i wejście, ruch myszy wolny i szybki, najazd na każdy rodzaj elementu, menu,
    przewijanie wolne i szybkie (`page.mouse.wheel({ deltaY: 60 })` co 25 ms), przeciąganie, przejścia między
-   podstronami przez kliknięcie w nawigację, 2 do 4 podstron.
+   podstronami przez kliknięcie w nawigację, 2 do 4 podstron, prawy przycisk myszy na logo (bywa tam własne menu).
    Zachowujesz się jak gość: nie logujesz się, nie wysyłasz formularzy, nie podajesz żadnych danych,
    nie obchodzisz zabezpieczeń ani płatnych treści.
 3. **Oglądanie.** Z plansz klatek wypisz odrębne animacje. Rób zbliżenia, żeby zrozumieć, co się dzieje.
@@ -170,6 +171,9 @@ node SKILL/scripts/rozpoznanie.mjs https://… ROBOCZY --browser NAZWA --wejscie
 Gotowe funkcje z `hook.js`: `baner(page)`, `bramka(page)` („Enter”, „Start”, „bez dźwięku”), `klik(page, "^wzór tekstu$")`,
 `kolo(page, { x, y, r, razy })`. Resztę piszesz zwykłym `page.mouse`. Te same linie wstawiasz potem do scenariuszy nagrań.
 Długi loader: `--czekaj 20`. Strona, która w tle pokazuje pusty ekran, bywa w porządku w widocznym oknie (`--okno`).
+Strona na Next.js z App Router ma wartości animacji wprost w dokumencie, w `self.__next_f.push([1,"…"])`: sklej te teksty i wypisz pola
+`from`, `transition`, `threshold`, `speed`.
+
 Captcha, logowanie i płatna treść to nie jest wejście wymagające gestu: tam kończysz i zgłaszasz to prowadzącemu.
 
 ## Format `animacje.json`

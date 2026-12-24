@@ -100,6 +100,9 @@ nie nadpisujesz jej bez pytania. Powiedz, co tam jest (liczba animacji i kompone
 ostatniej zmiany) i zapytaj, co zrobić:
 
 - **nadpisać**: stary folder znika, rozbiórka idzie od zera w tym samym miejscu;
+- **uzupełnić** (gdy to szybka rozbiórka, zwykle 6 animacji): zostają numery, nazwy, klipy i nazwy funkcji z opcjami, nowe animacje idą od
+  następnego numeru, a stare pokazy przechodzą tę samą kontrolę co nowe. Etap 1 robisz od nowa na całej stronie, propozycje zapisujesz
+  w osobnym pliku, a każdy stary plik przed zmianą kopiujesz do `ROBOCZY/stare/`. Zmianę domyślnego działania starego komponentu zgłaszasz;
 - **zapisać obok**: nowy folder `<strona>-2` (albo kolejny wolny numer), stary zostaje nietknięty;
 - **przerwać**.
 
@@ -109,6 +112,8 @@ dopiero potem zapisuj nowe pliki.
 
 ### Etapy
 
+0. **Komputer nie może zasnąć**: na macOS uruchom w tle `caffeinate -i -t 14400`, na Windowsie wyłącz usypianie, klapa laptopa otwarta
+   (uśpiony komputer zatrzymał nam wszystkich autorów na 24 minuty).
 1. **Rozbiórka** wg `references/rozbiorka.md`: nagrania, kod, klipy, `animacje.json`, `site.json` z mapą,
    propozycje komponentów w dwóch partiach.
 2. **Punkt kontrolny.** Pokaż użytkownikowi spis animacji (numer, nazwa, czy będzie komponent) i wskaż znak
