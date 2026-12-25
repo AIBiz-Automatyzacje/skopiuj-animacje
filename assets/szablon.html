@@ -35,7 +35,7 @@ nav a:hover{color:var(--orange)}
 .btn.sm{padding:10px 13px;font-size:13px}
 
 /* hero */
-header{padding:9vh 0 7vh;position:relative}
+header{padding:9vh 0 7vh;position:relative;overflow-x:clip} /* płótno tytułu jest szersze od tekstu i na telefonie wystawało w bok */
 #title{font-size:clamp(46px,10.6vw,176px);line-height:.9;letter-spacing:-.045em;margin:22px 0 0;cursor:crosshair}
 #title span{display:block}
 .hero-note{display:flex;align-items:center;gap:10px;margin-top:14px}
@@ -182,8 +182,8 @@ dialog::backdrop{background:rgba(20,20,20,.8)}
 dialog video{display:block;width:100%;border-radius:10px;background:#000}
 footer{padding:40px 0 110px;color:var(--muted);font-size:14px}
 
-@media (max-width:980px){.map{grid-template-columns:1fr 1fr}.ex,.ex:nth-of-type(even){grid-template-columns:1fr}.ex:nth-of-type(even) .ex-live{order:0;border-left:0}.ex-live{border-right:0;border-bottom:1px solid var(--line)}.grid{grid-template-columns:1fr 1fr}.sec-head,.ai{grid-template-columns:1fr}.tech{grid-template-columns:1fr 1fr}.tech div{border-bottom:1px solid var(--line)}}
-@media (max-width:640px){.grid,.stats,.map{grid-template-columns:1fr}.stat{border-right:0;border-bottom:1px solid var(--line);padding-left:0!important}}
+@media (max-width:980px){.map{grid-template-columns:1fr 1fr}.ex,.ex:nth-of-type(even){grid-template-columns:1fr}.ex:nth-of-type(even) .ex-live{order:0;border-left:0}.ex-live{border-right:0;border-bottom:1px solid var(--line)}.grid{grid-template-columns:1fr 1fr}.sec-head,.ai{grid-template-columns:1fr}.tech{grid-template-columns:repeat(2,minmax(0,1fr))}.tech div{border-bottom:1px solid var(--line)}}
+@media (max-width:640px){.grid,.stats,.map,.tech{grid-template-columns:minmax(0,1fr)}.stat{border-right:0;border-bottom:1px solid var(--line);padding-left:0!important}.tech div,.tech div+div{border-right:0;padding-left:0}.pin::after,.bar .tag{display:none}.open{white-space:nowrap}} /* dymek numeru przy krawędzi klatki rozszerzał stronę, a nazwy są pod klatką */
 </style>
 </head>
 <body>

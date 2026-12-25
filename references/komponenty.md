@@ -111,6 +111,12 @@ w `sprawdz.py`, nie uwaga. Kilka instancji dzieli jeden `<style>`: licz użycia 
 (transformacja liczona co klatkę, a także `position` i `transition:none`, bez których komponent nie działa), ustawiasz stylem inline
 na elemencie. Na czas pomiaru układu `transition:none` dostają też elementy użytkownika: reguła `*{transition:all .2s}` na stronie fałszuje
 liczenie położeń i odbiera fokus. To samo dotyczy elementów, które tworzy komponent (także `path` w SVG), jego pojemnika i przyklejonego nagłówka.
+- Marginesy i odstępy wewnętrzne części, które tworzy komponent, też idą inline: reguła `*{margin:0;padding:0}` na stronie wygrywa z `:where()`
+  i skleja etykiety z brzegiem. Odstępy elementów użytkownika zostają w `:where()`.
+- Tło i kolor napisu zawsze w parze: komponent, który ustawia elementowi tło, ustawia też kolor napisu, inaczej ciemny napis strony znika na ciemnym tle.
+- Styl po najechaniu nie nadpisze stylu inline, więc inline dajesz zmienną (`opacity:var(--abc-now)`), a reguły `:where(.abc-item:hover)` zmieniają tylko tę zmienną.
+- Wartości z opcji (czas, odstęp, kolor) nie wchodzą do tekstu arkusza, bo jest wspólny dla wszystkich instancji: druga taśma na stronie zmieniałaby
+  ustawienia pierwszej. Ustawiasz je jako zmienne CSS na elemencie instancji.
 - `destroy()` ma oddać HTML bez śladu: Chrome zostawia puste `style=""` po `removeAttribute("style")`, więc tuż przed usunięciem odczytaj
   `getAttribute("style")`. Funkcje pomocnicze nie nazywają się `target`, `options` ani `root`, bo po cichu nadpisują parametr komponentu.
 - Tekst dzielisz na słowa przez `[ \t\r\n]+`, nie `\s+`: ten drugi rozrywa twardą spację. Małe drgnięcie dokładaj przez
